@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React from "react";
 import {
   MapPin,
   Phone,
@@ -10,55 +10,12 @@ import {
   Navigation,
   CheckCircle2,
 } from "lucide-react";
-
-interface ShopInfo {
-  shopName: string;
-  building: string;
-  street: string;
-  landmark?: string | null;
-  city: string;
-  state: string;
-  pinCode: string;
-  contactPhone: string;
-  contactEmail: string;
-  openingHours: string;
-}
+import { useShopSettings } from "@/context/ShopSettingsContext";
+import { formatLandmark } from "@/lib/utils";
 
 export default function ContactPage() {
-  const [shop, setShop] = useState<ShopInfo>({
-    shopName: "Bishnu Studio",
-    building: "12/B Station Road",
-    street: "Main Market, Near Railway Crossing",
-    landmark: "Opposite Town Post Office",
-    city: "Barasat",
-    state: "West Bengal",
-    pinCode: "700001",
-    contactPhone: "+91 98765 43210",
-    contactEmail: "support@bishnustudio.com",
-    openingHours: "Mon – Sat: 9:00 AM – 9:00 PM | Sun: 10:00 AM – 6:00 PM",
-  });
-
-  useEffect(() => {
-    fetch("/api/settings/shop")
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (data?.shop) {
-          setShop({
-            shopName: data.shop.shopName || "Bishnu Studio",
-            building: data.shop.building || "12/B Station Road",
-            street: data.shop.street || "Main Market",
-            landmark: data.shop.landmark,
-            city: data.shop.city || "Barasat",
-            state: data.shop.state || "West Bengal",
-            pinCode: data.shop.pinCode || "700001",
-            contactPhone: data.shop.contactPhone || "+91 98765 43210",
-            contactEmail: data.shop.contactEmail || "support@bishnustudio.com",
-            openingHours: data.shop.openingHours || "Mon – Sat: 9:00 AM – 9:00 PM",
-          });
-        }
-      })
-      .catch(() => {});
-  }, []);
+  const { shop } = useShopSettings();
+  const formattedLandmark = formatLandmark(shop.landmark);
 
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-10">
@@ -92,8 +49,8 @@ export default function ContactPage() {
               <div>
                 <strong className="text-gray-900 dark:text-white block">Physical Counter Address:</strong>
                 <p>{shop.building}, {shop.street}</p>
-                {shop.landmark && <p>Near {shop.landmark}</p>}
-                <p>{shop.city}, {shop.state} - {shop.pinCode}, India</p>
+                {formattedLandmark && <p>{formattedLandmark}</p>}
+                <p>{shop.cityTown}, {shop.state} - {shop.pinCode}, India</p>
               </div>
             </div>
 

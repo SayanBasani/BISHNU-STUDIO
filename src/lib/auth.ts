@@ -4,7 +4,7 @@ import { cookies } from "next/headers";
 import * as React from "react";
 import { db } from "@/db";
 import { users, sessions, verificationTokens, accountAppeals } from "@/db/schema";
-import { eq, and, gt, desc } from "drizzle-orm";
+import { eq, and, ne, gt, desc } from "drizzle-orm";
 
 export const SESSION_COOKIE_NAME = "bishnu_session";
 const SESSION_MAX_AGE_DAYS = parseInt(
@@ -18,10 +18,29 @@ interface CachedSessionEntry {
   expiresAt: number;
 }
 const sessionMemoryCache = new Map<string, CachedSessionEntry>();
+const MAX_SESSION_CACHE_ENTRIES = 1000;
+
+function setBoundedSessionCache(key: string, entry: CachedSessionEntry) {
+  if (sessionMemoryCache.size >= MAX_SESSION_CACHE_ENTRIES) {
+    const now = Date.now();
+    sessionMemoryCache.forEach((v, k) => {
+      if (v.expiresAt <= now) {
+        sessionMemoryCache.delete(k);
+      }
+    });
+    while (sessionMemoryCache.size >= MAX_SESSION_CACHE_ENTRIES) {
+      const oldestKey = sessionMemoryCache.keys().next().value;
+      if (!oldestKey) break;
+      sessionMemoryCache.delete(oldestKey);
+    }
+  }
+  sessionMemoryCache.set(key, entry);
+}
 
 export function clearSessionMemoryCache(token?: string) {
   if (token) {
     sessionMemoryCache.delete(token);
+    sessionMemoryCache.delete(hashToken(token));
   } else {
     sessionMemoryCache.clear();
   }
@@ -52,7 +71,18 @@ export function generateOtp(length: number = 6): string {
 export function getAdminCredentialFingerprint(): string {
   const email = (process.env.ADMIN_EMAIL || "").trim().toLowerCase();
   const secret = process.env.ADMIN_PASSWORD || process.env.ADMIN_PASSWORD_HASH || "";
-  const salt = process.env.SESSION_SECRET || "bishnu-studio-default-salt";
+  const configuredSalt = process.env.SESSION_SECRET?.trim();
+  const isProd = process.env.NODE_ENV === "production" || process.env.VERCEL === "1";
+
+  if (isProd) {
+    if (!configuredSalt || configuredSalt.length < 32) {
+      throw new Error(
+        "CRITICAL_AUTH_CONFIG: SESSION_SECRET must be set to at least 32 characters in production."
+      );
+    }
+  }
+
+  const salt = configuredSalt || "bishnu-studio-dev-only-salt";
   return crypto.createHmac("sha256", salt).update(`${email}:${secret}`).digest("hex");
 }
 
@@ -61,6 +91,7 @@ export async function createSession(
   metadata?: { userAgent?: string; ipAddress?: string }
 ) {
   const sessionToken = crypto.randomBytes(32).toString("hex");
+  const tokenHash = hashToken(sessionToken);
   const expiresAt = Date.now() + SESSION_MAX_AGE_DAYS * 24 * 60 * 60 * 1000;
   const now = Date.now();
 
@@ -77,7 +108,7 @@ export async function createSession(
   await db.insert(sessions).values({
     id: `sess_${crypto.randomUUID()}`,
     userId,
-    sessionToken,
+    sessionToken: tokenHash,
     expiresAt,
     credentialVersion,
     userAgent: metadata?.userAgent ? metadata.userAgent.slice(0, 500) : null,
@@ -90,8 +121,20 @@ export async function createSession(
 }
 
 export async function invalidateSession(sessionToken: string) {
+  const tokenHash = hashToken(sessionToken);
   clearSessionMemoryCache(sessionToken);
-  await db.delete(sessions).where(eq(sessions.sessionToken, sessionToken));
+  await db.delete(sessions).where(eq(sessions.sessionToken, tokenHash));
+}
+
+export async function invalidateOtherUserSessions(
+  userId: string,
+  keepRawToken: string
+) {
+  const keepHash = hashToken(keepRawToken);
+  clearSessionMemoryCache();
+  await db
+    .delete(sessions)
+    .where(and(eq(sessions.userId, userId), ne(sessions.sessionToken, keepHash)));
 }
 
 export async function invalidateAllUserSessions(userId: string) {
@@ -238,12 +281,13 @@ export async function unblockCustomer({
 
 export async function validateSession(sessionToken: string) {
   const now = Date.now();
-  const cached = sessionMemoryCache.get(sessionToken);
+  const tokenHash = hashToken(sessionToken);
+  const cached = sessionMemoryCache.get(tokenHash);
   if (cached && cached.expiresAt > now) {
     if (cached.data?.user?.role === "admin") {
       const currentFingerprint = getAdminCredentialFingerprint();
       if (!cached.data.session.credentialVersion || cached.data.session.credentialVersion !== currentFingerprint) {
-        sessionMemoryCache.delete(sessionToken);
+        sessionMemoryCache.delete(tokenHash);
         await db.delete(sessions).where(eq(sessions.id, cached.data.session.id));
         return null;
       }
@@ -260,14 +304,14 @@ export async function validateSession(sessionToken: string) {
     .innerJoin(users, eq(sessions.userId, users.id))
     .where(
       and(
-        eq(sessions.sessionToken, sessionToken),
+        eq(sessions.sessionToken, tokenHash),
         gt(sessions.expiresAt, now)
       )
     )
     .limit(1);
 
   if (sessionRows.length === 0) {
-    sessionMemoryCache.set(sessionToken, { data: null, expiresAt: now + 5000 });
+    setBoundedSessionCache(tokenHash, { data: null, expiresAt: now + 5000 });
     return null;
   }
 
@@ -275,7 +319,7 @@ export async function validateSession(sessionToken: string) {
 
   if (user.status === "blocked") {
     // Immediately invalidate all active sessions for blocked user
-    sessionMemoryCache.delete(sessionToken);
+    sessionMemoryCache.delete(tokenHash);
     await db.delete(sessions).where(eq(sessions.userId, user.id));
     return null;
   }
@@ -287,7 +331,7 @@ export async function validateSession(sessionToken: string) {
     if (!session.credentialVersion || session.credentialVersion !== currentFingerprint) {
       // Credentials rotated or session issued under outdated credentials!
       // Invalidate this session immediately across all devices
-      sessionMemoryCache.delete(sessionToken);
+      sessionMemoryCache.delete(tokenHash);
       await db.delete(sessions).where(eq(sessions.id, session.id));
       return null;
     }
@@ -308,7 +352,7 @@ export async function validateSession(sessionToken: string) {
 
   const { passwordHash: _, ...safeUser } = user;
   const result = { session, user: safeUser };
-  sessionMemoryCache.set(sessionToken, { data: result, expiresAt: now + 30_000 });
+  setBoundedSessionCache(tokenHash, { data: result, expiresAt: now + 30_000 });
 
   return result;
 }
@@ -320,7 +364,7 @@ const memoizeRequest =
 
 export const getAuthSession = memoizeRequest(async () => {
   try {
-    const cookieStore = cookies();
+    const cookieStore = await cookies();
     const token = cookieStore.get(SESSION_COOKIE_NAME)?.value;
     if (!token) {
       return null;
@@ -331,8 +375,8 @@ export const getAuthSession = memoizeRequest(async () => {
   }
 });
 
-export function setSessionCookie(token: string, expiresAt: number) {
-  const cookieStore = cookies();
+export async function setSessionCookie(token: string, expiresAt: number) {
+  const cookieStore = await cookies();
   const isProduction = process.env.NODE_ENV === "production";
   cookieStore.set(SESSION_COOKIE_NAME, token, {
     httpOnly: true,
@@ -343,8 +387,8 @@ export function setSessionCookie(token: string, expiresAt: number) {
   });
 }
 
-export function clearSessionCookie() {
-  const cookieStore = cookies();
+export async function clearSessionCookie() {
+  const cookieStore = await cookies();
   cookieStore.set(SESSION_COOKIE_NAME, "", {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
@@ -460,6 +504,48 @@ export async function verifyOtp(
     .where(eq(verificationTokens.id, record.id));
 
   return { success: true };
+}
+
+/**
+ * Pure read-only verification against environment ADMIN_EMAIL and
+ * ADMIN_PASSWORD / ADMIN_PASSWORD_HASH (zero DB reads or writes, safe in maintenance mode).
+ */
+export async function verifyAdminEnvPassword(
+  email: string,
+  password: string
+): Promise<boolean> {
+  const configuredEmail = process.env.ADMIN_EMAIL;
+  const configuredPassword = process.env.ADMIN_PASSWORD;
+  const configuredHash = process.env.ADMIN_PASSWORD_HASH;
+
+  if (!configuredEmail || (!configuredPassword && !configuredHash) || !password) {
+    return false;
+  }
+
+  if (email.trim().toLowerCase() !== configuredEmail.trim().toLowerCase()) {
+    return false;
+  }
+
+  if (configuredHash) {
+    return await bcrypt.compare(password, configuredHash);
+  }
+
+  if (configuredPassword) {
+    if (
+      configuredPassword.startsWith("$2a$") ||
+      configuredPassword.startsWith("$2b$") ||
+      configuredPassword.startsWith("$2y$")
+    ) {
+      return await bcrypt.compare(password, configuredPassword);
+    }
+    const inputBuf = Buffer.from(password);
+    const configBuf = Buffer.from(configuredPassword);
+    if (inputBuf.length === configBuf.length) {
+      return crypto.timingSafeEqual(inputBuf, configBuf);
+    }
+  }
+
+  return false;
 }
 
 export async function validateAdminCredentials(

@@ -1,12 +1,14 @@
 import { db } from "@/db";
 import { auditLogs, authenticationEvents } from "@/db/schema";
 import crypto from "crypto";
+import { redactErrorForLog } from "./log-sanitizer";
 
 export interface LogAuditEventParams {
   userId?: string | null;
   action: string;
   entityType:
     | "order"
+    | "return"
     | "product"
     | "pricing"
     | "user"
@@ -34,7 +36,7 @@ export async function logAuditEvent(params: LogAuditEventParams) {
       createdAt: Date.now(),
     });
   } catch (err) {
-    console.error("Failed to write audit log:", err);
+    console.error("Failed to write audit log:", redactErrorForLog(err));
   }
 }
 
@@ -71,6 +73,6 @@ export async function logAuthEvent(params: LogAuthEventParams) {
       createdAt: Date.now(),
     });
   } catch (err) {
-    console.error("Failed to write auth event log:", err);
+    console.error("Failed to write auth event log:", redactErrorForLog(err));
   }
 }

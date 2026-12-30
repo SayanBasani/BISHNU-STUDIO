@@ -3,16 +3,18 @@ import {
   getAuthSession,
   hashPassword,
   verifyPassword,
+  invalidateOtherUserSessions,
   SESSION_COOKIE_NAME,
 } from "@/lib/auth";
 import { db } from "@/db";
-import { users, sessions } from "@/db/schema";
+import { users } from "@/db/schema";
 import { logAuditEvent } from "@/lib/audit";
 import { checkRateLimit } from "@/lib/rate-limit";
-import { eq, and, ne } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { cookies } from "next/headers";
 import crypto from "crypto";
+import { redactErrorForLog } from "@/lib/log-sanitizer";
 
 export const dynamic = "force-dynamic";
 
@@ -65,7 +67,7 @@ export async function POST(req: NextRequest) {
     const validation = adminChangePasswordSchema.safeParse(body);
     if (!validation.success) {
       return NextResponse.json(
-        { error: validation.error.errors[0].message },
+        { error: validation.error.issues[0].message },
         { status: 400 }
       );
     }
@@ -134,17 +136,10 @@ export async function POST(req: NextRequest) {
       })
       .where(eq(users.id, auth.user.id));
 
-    // Invalidate other active admin sessions
-    const currentCookie = cookies().get(SESSION_COOKIE_NAME)?.value;
+    // Invalidate other active admin sessions (hashed comparison + immediate memory cache eviction)
+    const currentCookie = (await cookies()).get(SESSION_COOKIE_NAME)?.value;
     if (currentCookie) {
-      await db
-        .delete(sessions)
-        .where(
-          and(
-            eq(sessions.userId, auth.user.id),
-            ne(sessions.sessionToken, currentCookie)
-          )
-        );
+      await invalidateOtherUserSessions(auth.user.id, currentCookie);
     }
 
     // Record security audit event
@@ -166,7 +161,7 @@ export async function POST(req: NextRequest) {
         "Administrator password changed successfully. The new password is saved in persistent storage and takes precedence over initial environment defaults.",
     });
   } catch (error: any) {
-    console.error("Admin change password error:", error);
+    console.error("Admin change password error:", redactErrorForLog(error));
     return NextResponse.json(
       { error: "Failed to change administrator password. Please try again." },
       { status: 500 }

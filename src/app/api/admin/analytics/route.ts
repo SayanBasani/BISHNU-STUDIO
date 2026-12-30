@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getAuthSession } from "@/lib/auth";
 import { db } from "@/db";
 import { orders, orderItems, products, users } from "@/db/schema";
-import { eq, sql, desc, inArray } from "drizzle-orm";
+import { eq, ne, and, isNotNull, sql, desc, inArray } from "drizzle-orm";
 
 export const dynamic = "force-dynamic";
 
@@ -12,6 +12,8 @@ export async function GET(req: NextRequest) {
     if (!auth?.user || auth.user.role !== "admin") {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
+
+    const topProductRevenueExpr = sql<number>`coalesce(sum(${orderItems.totalPriceSnapshot}), 0)`;
 
     // Run targeted database aggregates in parallel, preventing unbounded table loading
     const [
@@ -25,8 +27,8 @@ export async function GET(req: NextRequest) {
       db
         .select({
           totalOrders: sql<number>`count(*)`,
-          totalRevenue: sql<number>`coalesce(sum(case when ${orders.paymentStatus} = 'paid' then ${orders.totalAmount} else 0 end), 0)`,
-          pendingRevenue: sql<number>`coalesce(sum(case when ${orders.paymentStatus} != 'paid' and ${orders.orderStatus} != 'cancelled' then ${orders.totalAmount} else 0 end), 0)`,
+          totalRevenue: sql<number>`coalesce(sum(case when ${orders.paymentStatus} = 'paid' and ${orders.orderStatus} != 'cancelled' then ${orders.totalAmount} else 0 end), 0)`,
+          pendingRevenue: sql<number>`coalesce(sum(case when ${orders.paymentStatus} != 'paid' and ${orders.paymentStatus} != 'refunded' and ${orders.orderStatus} != 'cancelled' then ${orders.totalAmount} else 0 end), 0)`,
         })
         .from(orders),
 
@@ -60,18 +62,27 @@ export async function GET(req: NextRequest) {
           count: sql<number>`coalesce(sum(${orderItems.quantity}), 0)`,
         })
         .from(orderItems)
+        .innerJoin(orders, eq(orderItems.orderId, orders.id))
+        .where(ne(orders.orderStatus, "cancelled"))
         .groupBy(orderItems.itemType),
 
       db
         .select({
           productId: orderItems.productId,
           quantity: sql<number>`coalesce(sum(${orderItems.quantity}), 0)`,
-          revenue: sql<number>`coalesce(sum(${orderItems.totalPriceSnapshot}), 0)`,
+          revenue: topProductRevenueExpr,
         })
         .from(orderItems)
-        .where(eq(orderItems.itemType, "product"))
+        .innerJoin(orders, eq(orderItems.orderId, orders.id))
+        .where(
+          and(
+            eq(orderItems.itemType, "product"),
+            isNotNull(orderItems.productId),
+            ne(orders.orderStatus, "cancelled")
+          )
+        )
         .groupBy(orderItems.productId)
-        .orderBy(desc(sql`revenue`))
+        .orderBy(desc(topProductRevenueExpr))
         .limit(5),
     ]);
 

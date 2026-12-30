@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { getAuthSession } from "@/lib/auth";
 import { retryFailedOutboxEvents } from "@/lib/db-sync";
 import { logAuditEvent } from "@/lib/audit";
+import { getClientIp } from "@/lib/rate-limit";
+import { safeApiError } from "@/lib/errors";
 
 export const dynamic = "force-dynamic";
 
@@ -23,7 +25,7 @@ export async function POST(req: NextRequest) {
       entityType: "settings",
       entityId: "db_sync_outbox",
       details: { resetCount },
-      ipAddress: req.headers.get("x-forwarded-for") || undefined,
+      ipAddress: getClientIp(req),
     });
 
     return NextResponse.json({
@@ -32,10 +34,8 @@ export async function POST(req: NextRequest) {
       message: `Reset ${resetCount} failed synchronization event(s) for retry.`,
     });
   } catch (error: any) {
-    console.error("[Sync Retry API] Error resetting failed events:", error);
-    return NextResponse.json(
-      { error: error.message || "Failed to reset events." },
-      { status: 500 }
-    );
+    return safeApiError(error, "Failed to reset events.", {
+      context: "Sync Retry API",
+    });
   }
 }

@@ -25,6 +25,11 @@ This document establishes permanent operating rules, quality standards, and Git 
    Never discard, overwrite, or revert existing user modifications. If uncommitted work is present, work incrementally alongside it or ask for guidance if conflicts arise. Never run `git checkout .`, `git restore .`, or `git reset --hard` without explicit user instruction.
 3. **Inspect Real Files**:
    Inspect actual file paths, schemas, routes, and components before writing code. Do not assume or invent non-existent APIs or libraries.
+4. **Permanent `CHANGELOG.md` & `ROADMAP.md` Discipline (Mandatory By Default)**:
+   - Whenever you add a feature, fix a bug, refactor code, update config/security, or discover a new problem, **always update `CHANGELOG.md`** (newest entry at the top: problem, exact files changed, new features, verification results, and follow-ups) **by default** — never wait to be asked.
+   - Whenever you discover a new bug or improvement during testing or execution, **immediately log it in `ROADMAP.md`** (with exact `file:line`, root cause, solution, affected files/risks, agent & effort level, and verification gate) before fixing it.
+   - Update item status colors in `ROADMAP.md` (`🔴 Red` → `🔵 Blue` → `🟢 Green`) **only** after real verification passes. Run periodic built-in browser QA checkpoints between roadmap phases.
+   - **One Step & Stop Rule:** Execute **one** roadmap step at a time, then **stop** and report: (1) what was completed & verified, (2) updated `ROADMAP.md`/`CHANGELOG.md`, and (3) the recommended **next step, exact Model (`Gemini Helium` / `Gemini Hydrogen`), and Effort Level (`Low` / `Medium` / `High` / `Extra High`)**—waiting for owner confirmation before starting the next step. Flag honestly if a chosen step order has a prerequisite bug.
 
 ---
 
@@ -218,4 +223,3 @@ List any incomplete work, known limitations, or items requiring manual user conf
 
 ### 10. Future work suggestions
 Highlight relevant next steps and improvements directly related to the task.
-

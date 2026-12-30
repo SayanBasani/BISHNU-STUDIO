@@ -2,9 +2,9 @@ import { db } from "@/db";
 import { shopSettings, shopUpiAccounts, developerProfile } from "@/db/schema";
 import { eq, desc, and } from "drizzle-orm";
 import QRCode from "qrcode";
+import { revalidatePath } from "next/cache";
 import { logAuditEvent } from "./audit";
 import crypto from "crypto";
-import { recordMutationIfInFallback } from "./db-sync";
 
 export interface ShopSettingsData {
   id: string;
@@ -106,7 +106,7 @@ export const DEFAULT_DEVELOPER_PROFILE: Omit<DeveloperProfileData, "updatedAt"> 
     "Next.js 14 (App Router)",
     "TypeScript",
     "Tailwind CSS",
-    "Drizzle ORM & LibSQL",
+    "PostgreSQL & Drizzle ORM",
     "UPI Payment Workflows",
     "Serverless Architecture",
     "REST & Edge APIs",
@@ -114,11 +114,11 @@ export const DEFAULT_DEVELOPER_PROFILE: Omit<DeveloperProfileData, "updatedAt"> 
   ],
   projectContribution:
     "Architected and implemented Bishnu Studio end-to-end: secure document upload pipelines, server-side dynamic pricing calculation, manual UPI reconciliation engine, verified product reviews, customer management with appeal processing, and full dark/light theme consistency.",
-  projectStartDate: "2024-01-15",
-  projectCompletionDate: "2024-10-25",
-  portfolioUrl: "https://github.com",
-  githubUrl: "https://github.com",
-  linkedinUrl: "https://linkedin.com",
+  projectStartDate: null,
+  projectCompletionDate: null,
+  portfolioUrl: null,
+  githubUrl: null,
+  linkedinUrl: null,
   contactEmail: "developer@bishnustudio.com",
   avatarUrl: null,
   creditsStatement:
@@ -126,16 +126,39 @@ export const DEFAULT_DEVELOPER_PROFILE: Omit<DeveloperProfileData, "updatedAt"> 
   isPublished: true,
 };
 
-let cachedShopSettings: { data: ShopSettingsData; expiresAt: number } | null = null;
+let cachedShopSettings: {
+  data: ShopSettingsData;
+  fromDatabase: boolean;
+  expiresAt: number;
+} | null = null;
 
 export function invalidateShopSettingsCache() {
   cachedShopSettings = null;
 }
 
-export async function getShopSettings(): Promise<ShopSettingsData> {
+function safeRevalidateShopRoutes() {
+  try {
+    revalidatePath("/", "layout");
+    revalidatePath("/");
+    revalidatePath("/privacy");
+    revalidatePath("/terms");
+    revalidatePath("/contact");
+    revalidatePath("/developer");
+  } catch {
+    // Ignore outside Next.js request/cache store contexts (e.g. Vitest or CLI scripts)
+  }
+}
+
+export async function getShopSettingsWithMeta(): Promise<{
+  data: ShopSettingsData;
+  fromDatabase: boolean;
+}> {
   const now = Date.now();
   if (cachedShopSettings && cachedShopSettings.expiresAt > now) {
-    return cachedShopSettings.data;
+    return {
+      data: cachedShopSettings.data,
+      fromDatabase: cachedShopSettings.fromDatabase,
+    };
   }
 
   try {
@@ -156,8 +179,8 @@ export async function getShopSettings(): Promise<ShopSettingsData> {
         returnWindowDays: raw.returnWindowDays || DEFAULT_SETTINGS.returnWindowDays,
         updatedAt: Number(raw.updatedAt || now),
       };
-      cachedShopSettings = { data, expiresAt: now + 60_000 };
-      return data;
+      cachedShopSettings = { data, fromDatabase: true, expiresAt: now + 60_000 };
+      return { data, fromDatabase: true };
     }
 
     // Insert default settings if not exists
@@ -176,12 +199,18 @@ export async function getShopSettings(): Promise<ShopSettingsData> {
       .limit(1);
 
     const data = (inserted[0] || { ...DEFAULT_SETTINGS, updatedAt: now }) as ShopSettingsData;
-    cachedShopSettings = { data, expiresAt: now + 60_000 };
-    return data;
+    const fromDb = inserted.length > 0;
+    cachedShopSettings = { data, fromDatabase: fromDb, expiresAt: now + 60_000 };
+    return { data, fromDatabase: fromDb };
   } catch (error) {
     console.error("Error retrieving shop settings:", error);
-    return { ...DEFAULT_SETTINGS, updatedAt: Date.now() };
+    return { data: { ...DEFAULT_SETTINGS, updatedAt: Date.now() }, fromDatabase: false };
   }
+}
+
+export async function getShopSettings(): Promise<ShopSettingsData> {
+  const { data } = await getShopSettingsWithMeta();
+  return data;
 }
 
 export async function updateShopSettings(
@@ -189,7 +218,7 @@ export async function updateShopSettings(
   adminUserId?: string
 ): Promise<ShopSettingsData> {
   invalidateShopSettingsCache();
-  const current = await getShopSettings();
+  await getShopSettings();
   const now = Date.now();
 
   await db
@@ -200,17 +229,6 @@ export async function updateShopSettings(
       updatedByUserId: adminUserId || null,
     })
     .where(eq(shopSettings.id, "default"));
-
-  await recordMutationIfInFallback(db, {
-    entityType: "shop_settings",
-    entityId: "default",
-    operation: "UPDATE",
-    payload: {
-      id: "default",
-      ...updates,
-      updatedAt: now,
-    },
-  });
 
   if (adminUserId) {
     await logAuditEvent({
@@ -223,6 +241,7 @@ export async function updateShopSettings(
   }
 
   invalidateShopSettingsCache();
+  safeRevalidateShopRoutes();
   return await getShopSettings();
 }
 
@@ -416,6 +435,9 @@ export async function switchActiveUpiAccount({
       },
     });
   }
+
+  invalidateShopSettingsCache();
+  safeRevalidateShopRoutes();
 
   const inserted = await db
     .select()

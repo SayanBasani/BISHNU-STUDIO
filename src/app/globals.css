@@ -96,6 +96,15 @@
     ::-webkit-scrollbar-thumb {
       transition: none;
     }
+
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
   }
 
   body {
@@ -145,12 +154,74 @@
     @apply bg-white dark:bg-slate-900 text-gray-900 dark:text-white border border-gray-200 dark:border-slate-800 shadow-sm;
   }
 
+  .surface-card {
+    @apply bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-sm;
+  }
+
+  .surface-card-interactive {
+    @apply bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-sm transition-[border-color,box-shadow] duration-200 hover:border-slate-300 dark:hover:border-slate-700 hover:shadow-md;
+  }
+
+  .btn-press {
+    @apply active:scale-[0.98] transition-[transform,background-color,color,border-color,opacity,box-shadow] duration-150;
+  }
+
+  .price-tabular {
+    @apply font-mono tabular-nums;
+  }
+
   .btn-primary {
-    @apply bg-blue-600 hover:bg-blue-700 text-white font-bold transition shadow-md shadow-blue-500/20 disabled:opacity-50 disabled:cursor-not-allowed;
+    @apply bg-blue-600 hover:bg-blue-700 text-white font-bold btn-press shadow-md shadow-blue-500/20 disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+}
+
+@keyframes bsFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes bsZoomIn {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes bsSlideUpFade {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
   }
 }
 
 @layer utilities {
+  .animate-fade-in {
+    animation: bsFadeIn 160ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .animate-in.fade-in {
+    animation: bsFadeIn 160ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .animate-in.zoom-in-95 {
+    animation: bsZoomIn 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .animate-slide-up {
+    animation: bsSlideUpFade 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
   /* Utility to hide scrollbars where explicitly desired (e.g. horizontal pill navigation, thumbnail strips) */
   .scrollbar-none,
   .no-scrollbar {

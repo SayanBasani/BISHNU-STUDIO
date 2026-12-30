@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 const updatePriceSchema = z.object({
   priceId: z.string().min(1, "Price ID is required"),
   price: z
-    .number({ invalid_type_error: "Price must be a valid number" })
+    .number({ error: "Price must be a valid number" })
     .min(0, "Price cannot be negative")
     .refine((val) => Number.isFinite(val), "Price must be a finite number"),
   unit: z.string().optional(),
@@ -84,7 +84,7 @@ export async function PUT(req: NextRequest) {
     const validation = updatePriceSchema.safeParse(body);
     if (!validation.success) {
       return NextResponse.json(
-        { error: validation.error.errors[0].message },
+        { error: validation.error.issues[0].message },
         { status: 400 }
       );
     }

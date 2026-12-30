@@ -3,7 +3,6 @@ import { getAuthSession } from "@/lib/auth";
 import { db } from "@/db";
 import { products, productImages, productCategories } from "@/db/schema";
 import { logAuditEvent } from "@/lib/audit";
-import { recordMutationIfInFallback } from "@/lib/db-sync";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 import crypto from "crypto";
@@ -28,7 +27,7 @@ const updateProductSchema = z.object({
 
 export async function PUT(
   req: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const auth = await getAuthSession();
@@ -36,12 +35,12 @@ export async function PUT(
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 
-    const { id } = params;
+    const { id } = await params;
     const body = await req.json();
     const validation = updateProductSchema.safeParse(body);
     if (!validation.success) {
       return NextResponse.json(
-        { error: validation.error.errors[0].message },
+        { error: validation.error.issues[0].message },
         { status: 400 }
       );
     }
@@ -77,17 +76,6 @@ export async function PUT(
         updatedAt: now,
       })
       .where(eq(products.id, id));
-
-    await recordMutationIfInFallback(db, {
-      entityType: "products",
-      entityId: id,
-      operation: "UPDATE",
-      payload: {
-        id,
-        ...updateFields,
-        updatedAt: now,
-      },
-    });
 
     if (images !== undefined) {
       // Replace images with new list

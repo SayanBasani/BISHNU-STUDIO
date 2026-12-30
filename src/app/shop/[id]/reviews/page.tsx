@@ -4,6 +4,7 @@ import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { formatINR, formatDate } from "@/lib/utils";
+import { useShopSettings } from "@/context/ShopSettingsContext";
 import {
   ArrowLeft,
   Star,
@@ -19,6 +20,7 @@ import {
 export default function ProductAllReviewsPage() {
   const params = useParams();
   const productId = params?.id as string;
+  const { shop } = useShopSettings();
 
   const [product, setProduct] = useState<any>(null);
   const [reviews, setReviews] = useState<any[]>([]);
@@ -114,12 +116,16 @@ export default function ProductAllReviewsPage() {
             <div className="flex items-center gap-4">
               <div className="w-16 h-16 rounded-xl bg-slate-100 dark:bg-slate-800 overflow-hidden shrink-0 border border-slate-200 dark:border-slate-700">
                 <img
-                  src={
-                    product.images?.[0]?.imageUrl ||
-                    "https://images.unsplash.com/photo-1586075010923-2dd4570fb338?auto=format&fit=crop&w=600&q=80"
-                  }
+                  src={product.images?.[0]?.imageUrl || "/placeholder-product.svg"}
                   alt={product.name}
                   className="w-full h-full object-cover"
+                  onError={(e) => {
+                    const img = e.currentTarget;
+                    if (!img.dataset.fallbackApplied) {
+                      img.dataset.fallbackApplied = "1";
+                      img.src = "/placeholder-product.svg";
+                    }
+                  }}
                 />
               </div>
               <div className="space-y-0.5">
@@ -212,7 +218,7 @@ export default function ProductAllReviewsPage() {
                 Verified Purchase Assurance
               </h3>
               <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                Reviews on Bishnu Studio are collected strictly from customers who have purchased and successfully received this item. Ratings are tied directly to order completion records, protecting our community from synthetic or unverified reviews.
+                Reviews on {shop.shopName} are collected strictly from customers who have purchased and successfully received this item. Ratings are tied directly to order completion records, protecting our community from synthetic or unverified reviews.
               </p>
             </div>
 

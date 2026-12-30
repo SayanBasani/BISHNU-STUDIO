@@ -5,8 +5,10 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useCart } from "@/context/CartContext";
 import { useAuth } from "@/context/AuthContext";
+import { useShopSettings } from "@/context/ShopSettingsContext";
 import { formatINR, formatDate } from "@/lib/utils";
 import { createBuyNowIntent, saveCheckoutIntent } from "@/lib/checkout";
+import MobileStickyOrderBar from "@/components/ui/MobileStickyOrderBar";
 import {
   ShoppingBag,
   ArrowLeft,
@@ -34,6 +36,7 @@ export default function ProductDetailPage() {
   const id = params?.id as string;
   const { addItem, getItemInCart, updateQuantity } = useCart();
   const { user } = useAuth();
+  const { shop } = useShopSettings();
 
   const [product, setProduct] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -43,6 +46,8 @@ export default function ProductDetailPage() {
   // Gallery state
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const [lightboxOpen, setLightboxOpen] = useState(false);
+  const [isZooming, setIsZooming] = useState(false);
+  const [zoomOrigin, setZoomOrigin] = useState({ x: 50, y: 50 });
   const [adding, setAdding] = useState(false);
   const [cartFeedback, setCartFeedback] = useState<{
     alreadyInCart?: boolean;
@@ -103,7 +108,7 @@ export default function ProductDetailPage() {
       ? product.images.map((img: any) => (typeof img === "string" ? img : img.imageUrl))
       : product?.primaryImage
       ? [product.primaryImage]
-      : ["/placeholder-product.png"];
+      : ["/placeholder-product.svg"];
 
   const handlePrevImage = () => {
     setActiveImageIndex((prev) => (prev > 0 ? prev - 1 : allImages.length - 1));
@@ -237,7 +242,7 @@ export default function ProductDetailPage() {
   const dist = summary.distribution || { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-12">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 pb-24 sm:pb-10 space-y-12">
       {/* Breadcrumb */}
       <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
         <Link href="/" className="hover:text-blue-600 dark:hover:text-blue-400">
@@ -256,14 +261,35 @@ export default function ProductDetailPage() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-12">
         {/* Left: Product Images Gallery */}
         <div className="lg:col-span-6 space-y-4">
-          <div className="relative h-[380px] sm:h-[450px] lg:h-[480px] w-full bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 flex items-center justify-center overflow-hidden shadow-sm group transition-all">
+          <div
+            onMouseMove={(e) => {
+              if (!currentImage || currentImage === "/placeholder-product.svg") return;
+              const rect = e.currentTarget.getBoundingClientRect();
+              const x = Math.min(100, Math.max(0, ((e.clientX - rect.left) / rect.width) * 100));
+              const y = Math.min(100, Math.max(0, ((e.clientY - rect.top) / rect.height) * 100));
+              setZoomOrigin({ x, y });
+              if (!isZooming) setIsZooming(true);
+            }}
+            onMouseLeave={() => setIsZooming(false)}
+            className="relative h-[380px] sm:h-[450px] lg:h-[480px] w-full bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 flex items-center justify-center overflow-hidden shadow-sm group"
+          >
             <img
-              src={currentImage}
+              src={currentImage || "/placeholder-product.svg"}
               alt={product.name}
-              className="max-h-full max-w-full object-contain transition-all duration-300 select-none"
+              style={{
+                transformOrigin: `${zoomOrigin.x}% ${zoomOrigin.y}%`,
+              }}
+              className={`max-h-full max-w-full object-contain transition-transform duration-150 select-none motion-reduce:transform-none ${
+                isZooming && currentImage && currentImage !== "/placeholder-product.svg"
+                  ? "md:scale-[1.75] cursor-zoom-in"
+                  : ""
+              }`}
               onError={(e) => {
-                (e.target as HTMLImageElement).src =
-                  "https://images.unsplash.com/photo-1586075010923-2dd4570fb338?auto=format&fit=crop&w=600&q=80";
+                const img = e.currentTarget;
+                if (!img.dataset.fallbackApplied) {
+                  img.dataset.fallbackApplied = "1";
+                  img.src = "/placeholder-product.svg";
+                }
               }}
             />
 
@@ -281,15 +307,17 @@ export default function ProductDetailPage() {
               </span>
             )}
 
-            {/* Fullscreen Lightbox Button */}
-            <button
-              onClick={() => setLightboxOpen(true)}
-              className="absolute bottom-3 right-3 p-2.5 rounded-xl bg-black/60 hover:bg-black/80 text-white backdrop-blur-md opacity-80 group-hover:opacity-100 transition shadow-md"
-              title="View full-size photo"
-              aria-label="View fullscreen image"
-            >
-              <Maximize2 className="w-4 h-4" />
-            </button>
+            {/* Fullscreen Lightbox Button (only for real images) */}
+            {currentImage && currentImage !== "/placeholder-product.svg" && (
+              <button
+                onClick={() => setLightboxOpen(true)}
+                className="absolute bottom-3 right-3 p-2.5 rounded-xl bg-black/60 hover:bg-black/80 text-white backdrop-blur-md opacity-80 group-hover:opacity-100 transition shadow-md"
+                title="View full-size photo"
+                aria-label="View fullscreen image"
+              >
+                <Maximize2 className="w-4 h-4" />
+              </button>
+            )}
 
             {/* Prev/Next Navigation Arrows */}
             {allImages.length > 1 && (
@@ -376,20 +404,26 @@ export default function ProductDetailPage() {
               <span className="text-xs text-slate-400">
                 ({totalReviews} {totalReviews === 1 ? "review" : "reviews"})
               </span>
+              <Link
+                href={`/shop/${product.id}/reviews`}
+                className="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline ml-1"
+              >
+                View All Reviews
+              </Link>
             </div>
           </div>
 
           {/* Pricing Display */}
           <div className="p-4 bg-slate-50 dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 flex items-baseline gap-3">
-            <span className="text-3xl font-extrabold text-slate-900 dark:text-white font-mono">
+            <span className="text-3xl font-extrabold text-slate-900 dark:text-white price-tabular">
               {formatINR(effectivePrice)}
             </span>
             {product.discountedPrice && (
               <>
-                <span className="text-base text-slate-400 line-through font-mono">
+                <span className="text-base text-slate-400 line-through price-tabular">
                   {formatINR(product.price)}
                 </span>
-                <span className="text-xs font-bold text-rose-600 dark:text-rose-400 bg-rose-100 dark:bg-rose-950/60 px-2 py-0.5 rounded">
+                <span className="text-xs font-bold tabular-nums text-rose-600 dark:text-rose-400 bg-rose-100 dark:bg-rose-950/60 px-2 py-0.5 rounded">
                   SAVE {Math.round(((product.price - product.discountedPrice) / product.price) * 100)}%
                 </span>
               </>
@@ -509,15 +543,29 @@ export default function ProductDetailPage() {
             </div>
           )}
 
-          {/* Shop Guarantees */}
-          <div className="grid grid-cols-2 gap-3 pt-6 border-t border-slate-200 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-300">
-            <div className="flex items-center gap-2">
-              <Truck className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0" />
-              <span>Same-day store pickup</span>
+          {/* Delivery & Pickup ETA Card */}
+          <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+            <div className="flex items-start gap-2.5">
+              <Truck className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0 mt-0.5" />
+              <div>
+                <p className="font-bold text-slate-900 dark:text-white">
+                  Counter Pickup: Today
+                </p>
+                <p className="text-slate-500 dark:text-slate-400">
+                  Ready in ~1 hr at {shop.cityTown || "store"} counter
+                </p>
+              </div>
             </div>
-            <div className="flex items-center gap-2">
-              <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
-              <span>100% genuine office supplies</span>
+            <div className="flex items-start gap-2.5">
+              <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
+              <div>
+                <p className="font-bold text-slate-900 dark:text-white">
+                  Doorstep Delivery: 1–3 Days
+                </p>
+                <p className="text-slate-500 dark:text-slate-400">
+                  Genuine packed office supplies
+                </p>
+              </div>
             </div>
           </div>
         </div>
@@ -527,14 +575,14 @@ export default function ProductDetailPage() {
       {lightboxOpen && (
         <div
           onClick={() => setLightboxOpen(false)}
-          className="fixed inset-0 z-50 bg-black/90 backdrop-blur-md flex items-center justify-center p-4 animate-in fade-in cursor-zoom-out"
+          className="fixed inset-0 z-[100] bg-black/90 backdrop-blur-md flex items-center justify-center p-4 animate-in fade-in cursor-zoom-out"
           role="dialog"
           aria-modal="true"
           aria-label="Image gallery fullscreen view"
         >
           <button
             onClick={() => setLightboxOpen(false)}
-            className="absolute top-4 right-4 p-2.5 rounded-full bg-white/10 text-white hover:bg-white/20 transition z-50"
+            className="absolute top-4 right-4 p-2.5 rounded-full bg-white/10 text-white hover:bg-white/20 transition z-[110]"
             title="Close viewer (Esc)"
             aria-label="Close fullscreen view"
           >
@@ -548,7 +596,7 @@ export default function ProductDetailPage() {
                   e.stopPropagation();
                   handlePrevImage();
                 }}
-                className="absolute left-4 top-1/2 -translate-y-1/2 p-3 rounded-full bg-white/10 hover:bg-white/20 text-white transition z-50 cursor-pointer"
+                className="absolute left-4 top-1/2 -translate-y-1/2 p-3 rounded-full bg-white/10 hover:bg-white/20 text-white transition z-[110] cursor-pointer"
                 title="Previous image"
                 aria-label="Previous image"
               >
@@ -559,7 +607,7 @@ export default function ProductDetailPage() {
                   e.stopPropagation();
                   handleNextImage();
                 }}
-                className="absolute right-4 top-1/2 -translate-y-1/2 p-3 rounded-full bg-white/10 hover:bg-white/20 text-white transition z-50 cursor-pointer"
+                className="absolute right-4 top-1/2 -translate-y-1/2 p-3 rounded-full bg-white/10 hover:bg-white/20 text-white transition z-[110] cursor-pointer"
                 title="Next image"
                 aria-label="Next image"
               >
@@ -573,9 +621,16 @@ export default function ProductDetailPage() {
             className="max-w-5xl max-h-[85vh] flex flex-col items-center cursor-default select-none"
           >
             <img
-              src={currentImage}
+              src={currentImage || "/placeholder-product.svg"}
               alt={product.name}
               className="max-h-[80vh] max-w-full object-contain rounded-xl shadow-2xl"
+              onError={(e) => {
+                const img = e.currentTarget;
+                if (!img.dataset.fallbackApplied) {
+                  img.dataset.fallbackApplied = "1";
+                  img.src = "/placeholder-product.svg";
+                }
+              }}
             />
             {allImages.length > 1 && (
               <span className="text-white/80 text-xs font-semibold mt-3 bg-black/40 px-3 py-1 rounded-full">
@@ -593,7 +648,7 @@ export default function ProductDetailPage() {
             <MessageSquare className="w-6 h-6 text-blue-600" /> Customer Ratings & Reviews
           </h2>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-            Real customer feedback with verified purchase status directly from Bishnu Studio orders
+            Real customer feedback with verified purchase status directly from {shop.shopName} orders
           </p>
         </div>
 
@@ -653,7 +708,7 @@ export default function ProductDetailPage() {
                 </h3>
               </div>
               <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                To guarantee genuine ratings and prevent spam, customer reviews on Bishnu Studio can only be submitted after your order containing this product has been successfully completed, collected, or delivered.
+                To guarantee genuine ratings and prevent spam, customer reviews on {shop.shopName} can only be submitted after your order containing this product has been successfully completed, collected, or delivered.
               </p>
               <div className="pt-1 flex flex-wrap items-center justify-between gap-3">
                 <span className="text-[11px] text-slate-500 dark:text-slate-400">
@@ -777,6 +832,21 @@ export default function ProductDetailPage() {
           </div>
         </div>
       </section>
+
+      {!isOutOfStock && (
+        <MobileStickyOrderBar
+          breakpoint="sm"
+          totalAmount={effectivePrice * quantity}
+          subtitle={`${quantity} × ${formatINR(effectivePrice)}`}
+          primaryLabel="Buy Now"
+          onPrimary={handleBuyNow}
+          primaryDisabled={isOutOfStock}
+          secondaryLabel={added ? "In Cart" : "Add"}
+          onSecondary={handleAddToCart}
+          secondaryActive={added}
+          secondaryDisabled={adding || isOutOfStock}
+        />
+      )}
     </div>
   );
 }

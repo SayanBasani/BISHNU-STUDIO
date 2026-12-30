@@ -1,3 +1,6 @@
+import { loadEnvConfig } from "@next/env";
+loadEnvConfig(process.cwd());
+
 import { db } from "../db";
 import {
   users,
@@ -38,6 +41,13 @@ export async function resetTestDatabase(options: { force?: boolean } = {}) {
   if (isProduction && !options.force) {
     throw new Error(
       "SAFETY REFUSAL: Resetting data is strictly prohibited in production environments. Target verified as production."
+    );
+  }
+
+  const activeUrl = process.env.DATABASE_URL || "";
+  if (activeUrl && !activeUrl.includes("localhost") && !activeUrl.includes("127.0.0.1") && !options.force) {
+    throw new Error(
+      "SAFETY REFUSAL: Resetting data on a remote/non-local PostgreSQL host is prohibited without explicit force option."
     );
   }
 
@@ -109,7 +119,7 @@ export async function resetTestDatabase(options: { force?: boolean } = {}) {
   // 3.5 Customer Addresses & Sessions
   await db.delete(userAddresses);
   // Remove sessions for non-admins
-  await db.run(
+  await db.execute(
     sql`DELETE FROM sessions WHERE user_id IN (SELECT id FROM users WHERE role != 'admin')`
   );
   console.log("  - Saved customer addresses & customer sessions cleared.");

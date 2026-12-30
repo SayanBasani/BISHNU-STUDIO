@@ -1,0 +1,69 @@
+# ==============================================================================
+# BISHNU STUDIO — RENDER WEB SERVICE BLUEPRINT (render.yaml)
+# ==============================================================================
+# Deploys Bishnu Studio as a single Node.js Web Service on Render backed by:
+#   - Neon Serverless PostgreSQL (primary production database)
+#   - Cloudflare R2 (persistent object storage for uploads)
+#
+# All HTTP security headers (CSP, HSTS, X-Frame-Options, Referrer-Policy,
+# Permissions-Policy, COOP) are emitted directly by next.config.mjs so they
+# apply identically on Render, Vercel, and local `next start`.
+#
+# IMPORTANT: Set every `sync: false` secret in the Render Dashboard before the
+# first deploy. Never commit real credentials or database URLs to this file.
+# ==============================================================================
+
+services:
+  - type: web
+    name: bishnu-studio
+    runtime: node
+    plan: starter
+    region: singapore
+    autoDeploy: true
+    buildCommand: npm ci --include=dev && npm run build
+    preDeployCommand: npm run db:migrate
+    startCommand: npm start
+    healthCheckPath: /api/health/db
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_OPERATING_MODE
+        value: neon_primary
+      - key: STORAGE_PROVIDER
+        value: r2
+      - key: APP_URL
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: DIRECT_URL
+        sync: false
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: SESSION_MAX_AGE_DAYS
+        value: "14"
+      - key: ADMIN_NAME
+        sync: false
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PHONE
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: R2_ACCOUNT_ID
+        sync: false
+      - key: R2_ACCESS_KEY_ID
+        sync: false
+      - key: R2_SECRET_ACCESS_KEY
+        sync: false
+      - key: R2_BUCKET_NAME
+        sync: false
+      - key: R2_PUBLIC_BASE_URL
+        sync: false
+      - key: MAX_UPLOAD_SIZE_MB
+        value: "25"
+      - key: MAX_PHOTO_SIZE_MB
+        value: "10"
+      - key: MAX_PROFILE_SIZE_MB
+        value: "5"

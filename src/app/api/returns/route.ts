@@ -17,7 +17,6 @@ import {
 import { getShopSettings } from "@/lib/settings";
 import { logAuditEvent } from "@/lib/audit";
 import { recordOrderEvent } from "@/lib/order-timeline";
-import { recordMutationIfInFallback } from "@/lib/db-sync";
 import { eq, desc, and, sql, inArray } from "drizzle-orm";
 import { z } from "zod";
 import crypto from "crypto";
@@ -76,7 +75,7 @@ export async function POST(req: NextRequest) {
     const validation = createReturnSchema.safeParse(body);
     if (!validation.success) {
       return NextResponse.json(
-        { error: validation.error.errors[0].message },
+        { error: validation.error.issues[0].message },
         { status: 400 }
       );
     }
@@ -225,12 +224,6 @@ export async function POST(req: NextRequest) {
 
     // Insert return record
     await db.insert(orderReturns).values(returnData);
-    await recordMutationIfInFallback(db, {
-      entityType: "order_returns",
-      entityId: returnId,
-      operation: "INSERT",
-      payload: returnData,
-    });
 
     // Insert return items
     for (const vItem of validatedItemsToReturn) {
@@ -245,12 +238,6 @@ export async function POST(req: NextRequest) {
         createdAt: now,
       };
       await db.insert(orderReturnItems).values(returnItemData);
-      await recordMutationIfInFallback(db, {
-        entityType: "order_return_items",
-        entityId: vItem.id,
-        operation: "INSERT",
-        payload: returnItemData,
-      });
     }
 
     // Record order timeline event

@@ -3,7 +3,6 @@ import { getAuthSession } from "@/lib/auth";
 import { db } from "@/db";
 import { productCategories, products } from "@/db/schema";
 import { logAuditEvent } from "@/lib/audit";
-import { recordMutationIfInFallback } from "@/lib/db-sync";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 
@@ -18,7 +17,7 @@ const updateCategorySchema = z.object({
 
 export async function PUT(
   req: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const auth = await getAuthSession();
@@ -26,12 +25,12 @@ export async function PUT(
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const { id } = params;
+    const { id } = await params;
     const body = await req.json();
     const validation = updateCategorySchema.safeParse(body);
     if (!validation.success) {
       return NextResponse.json(
-        { error: validation.error.errors[0].message },
+        { error: validation.error.issues[0].message },
         { status: 400 }
       );
     }
@@ -46,16 +45,6 @@ export async function PUT(
       updates.sortOrder = validation.data.sortOrder;
 
     await db.update(productCategories).set(updates).where(eq(productCategories.id, id));
-
-    await recordMutationIfInFallback(db, {
-      entityType: "product_categories",
-      entityId: id,
-      operation: "UPDATE",
-      payload: {
-        id,
-        ...updates,
-      },
-    });
 
     await logAuditEvent({
       userId: auth.user.id,
@@ -80,7 +69,7 @@ export async function PUT(
 
 export async function DELETE(
   req: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const auth = await getAuthSession();
@@ -88,7 +77,7 @@ export async function DELETE(
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const { id } = params;
+    const { id } = await params;
 
     // Check if products exist in category
     const attachedProducts = await db
@@ -108,13 +97,6 @@ export async function DELETE(
     }
 
     await db.delete(productCategories).where(eq(productCategories.id, id));
-
-    await recordMutationIfInFallback(db, {
-      entityType: "product_categories",
-      entityId: id,
-      operation: "DELETE",
-      payload: { id },
-    });
 
     await logAuditEvent({
       userId: auth.user.id,

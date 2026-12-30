@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAuthSession } from "@/lib/auth";
+import { redactErrorForLog } from "@/lib/log-sanitizer";
 import { db } from "@/db";
 import {
   orders,
@@ -18,7 +19,6 @@ import {
 } from "@/lib/settings";
 import { recordOrderEvent } from "@/lib/order-timeline";
 import { logAuditEvent } from "@/lib/audit";
-import { recordMutationIfInFallback } from "@/lib/db-sync";
 import { eq, and, desc, ne } from "drizzle-orm";
 import { z } from "zod";
 import crypto from "crypto";
@@ -34,7 +34,7 @@ const submitPaymentProofSchema = z.object({
 // GET /api/orders/[id]/payment
 export async function GET(
   req: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const auth = await getAuthSession();
@@ -42,7 +42,7 @@ export async function GET(
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const { id } = params;
+    const { id } = await params;
 
     // Fetch order
     const orderRows = await db
@@ -168,7 +168,7 @@ export async function GET(
       canReportPayment: order.orderStatus === "cancelled" && order.paymentStatus !== "paid",
     });
   } catch (error: any) {
-    console.error("Fetch order payment details error:", error);
+    console.error("Fetch order payment details error:", redactErrorForLog(error));
     return NextResponse.json(
       { error: "Failed to load payment details." },
       { status: 500 }
@@ -179,7 +179,7 @@ export async function GET(
 // POST /api/orders/[id]/payment - Submit payment proof or report transfer
 export async function POST(
   req: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const auth = await getAuthSession();
@@ -187,7 +187,7 @@ export async function POST(
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const { id } = params;
+    const { id } = await params;
 
     const orderRows = await db
       .select()
@@ -218,7 +218,7 @@ export async function POST(
     const validation = submitPaymentProofSchema.safeParse(body);
     if (!validation.success) {
       return NextResponse.json(
-        { error: validation.error.errors[0].message },
+        { error: validation.error.issues[0].message },
         { status: 400 }
       );
     }
@@ -363,13 +363,6 @@ export async function POST(
       .set({ orderId: id })
       .where(eq(orderFiles.id, screenshotFile.id));
 
-    await recordMutationIfInFallback(db, {
-      entityType: "order_files",
-      entityId: screenshotFile.id,
-      operation: "UPDATE",
-      payload: { orderId: id },
-    });
-
     const now = Date.now();
     const submissionData = {
       id: submissionId,
@@ -396,12 +389,6 @@ export async function POST(
 
     // Insert payment submission with immutable receiving account snapshot
     await db.insert(paymentSubmissions).values(submissionData);
-    await recordMutationIfInFallback(db, {
-      entityType: "payment_submissions",
-      entityId: submissionId,
-      operation: "INSERT",
-      payload: submissionData,
-    });
 
     const orderUpdates = {
       paymentStatus: targetOrderPaymentStatus as any,
@@ -414,13 +401,6 @@ export async function POST(
       .update(orders)
       .set(orderUpdates)
       .where(eq(orders.id, id));
-
-    await recordMutationIfInFallback(db, {
-      entityType: "orders",
-      entityId: id,
-      operation: "UPDATE",
-      payload: orderUpdates,
-    });
 
     // Record timeline event
     await recordOrderEvent({
@@ -490,7 +470,7 @@ export async function POST(
         deduplicationKey: `notif_cust_pay_sub_${submissionId}`,
       });
     } catch (notifErr) {
-      console.error("Failed to dispatch payment submission notifications:", notifErr);
+      console.error("Failed to dispatch payment submission notifications:", redactErrorForLog(notifErr));
     }
 
     return NextResponse.json({
@@ -504,7 +484,7 @@ export async function POST(
       status: targetSubmissionStatus,
     });
   } catch (error: any) {
-    console.error("Submit payment proof error:", error);
+    console.error("Submit payment proof error:", redactErrorForLog(error));
     return NextResponse.json(
       { error: "Failed to submit payment proof. Please try again." },
       { status: 500 }

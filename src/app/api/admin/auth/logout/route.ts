@@ -1,17 +1,18 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getAuthSession, invalidateSession, clearSessionCookie } from "@/lib/auth";
+import { getAuthSession, revokeSessionById, clearSessionCookie } from "@/lib/auth";
 import { logAuthEvent, logAuditEvent } from "@/lib/audit";
+import { getClientIp } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(req: NextRequest) {
   try {
     const auth = await getAuthSession();
-    const ip = req.headers.get("x-forwarded-for") || "127.0.0.1";
+    const ip = getClientIp(req);
     const userAgent = req.headers.get("user-agent") || undefined;
 
     if (auth?.session) {
-      await invalidateSession(auth.session.sessionToken);
+      await revokeSessionById(auth.session.id);
       if (auth.user) {
         await logAuthEvent({
           userId: auth.user.id,
@@ -32,13 +33,13 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    clearSessionCookie();
+    await clearSessionCookie();
     return NextResponse.json({
       success: true,
       message: "Admin logged out successfully",
     });
   } catch (error) {
-    clearSessionCookie();
+    await clearSessionCookie();
     return NextResponse.json({ success: true });
   }
 }

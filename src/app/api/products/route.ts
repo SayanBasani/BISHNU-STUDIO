@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/db";
 import { products, productCategories, productImages } from "@/db/schema";
-import { eq, like, and, or, sql, inArray } from "drizzle-orm";
+import { eq, ilike, and, or, asc, desc, sql, inArray, gt, gte, lte } from "drizzle-orm";
 
 export const dynamic = "force-dynamic";
 
@@ -11,6 +11,29 @@ export async function GET(req: NextRequest) {
     const search = searchParams.get("search")?.trim();
     const categorySlug = searchParams.get("category")?.trim();
     const availableOnly = searchParams.get("availableOnly") !== "false";
+    const inStockOnly = searchParams.get("inStock") === "true";
+    const minPriceRaw = searchParams.get("minPrice");
+    const maxPriceRaw = searchParams.get("maxPrice");
+    const limitRaw = searchParams.get("limit");
+    const sortParam = searchParams.get("sort")?.trim() || "featured";
+
+    const parsedMinPrice = minPriceRaw !== null && minPriceRaw !== "" ? Number(minPriceRaw) : null;
+    const parsedMaxPrice = maxPriceRaw !== null && maxPriceRaw !== "" ? Number(maxPriceRaw) : null;
+    const parsedLimit = limitRaw !== null && limitRaw !== ""
+      ? Math.min(Math.max(parseInt(limitRaw, 10) || 50, 1), 100)
+      : null;
+
+    const effectivePriceExpr = sql`coalesce(${products.discountedPrice}, ${products.price})`;
+    const orderByClause =
+      sortParam === "price_asc"
+        ? asc(effectivePriceExpr)
+        : sortParam === "price_desc"
+        ? desc(effectivePriceExpr)
+        : sortParam === "newest"
+        ? desc(products.createdAt)
+        : sortParam === "name_asc"
+        ? asc(products.name)
+        : desc(products.createdAt);
 
     let categoryId: string | undefined = undefined;
     if (categorySlug && categorySlug !== "all") {
@@ -28,22 +51,31 @@ export async function GET(req: NextRequest) {
     if (availableOnly) {
       conditions.push(eq(products.isAvailable, true));
     }
+    if (inStockOnly) {
+      conditions.push(gt(products.stockQuantity, 0));
+    }
     if (categoryId) {
       conditions.push(eq(products.categoryId, categoryId));
+    }
+    if (parsedMinPrice !== null && Number.isFinite(parsedMinPrice) && parsedMinPrice >= 0) {
+      conditions.push(gte(effectivePriceExpr, parsedMinPrice));
+    }
+    if (parsedMaxPrice !== null && Number.isFinite(parsedMaxPrice) && parsedMaxPrice >= 0) {
+      conditions.push(lte(effectivePriceExpr, parsedMaxPrice));
     }
     if (search) {
       conditions.push(
         or(
-          like(products.name, `%${search}%`),
-          like(products.description, `%${search}%`),
-          like(products.sku, `%${search}%`)
+          ilike(products.name, `%${search}%`),
+          ilike(products.description, `%${search}%`),
+          ilike(products.sku, `%${search}%`)
         )
       );
     }
 
     const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
 
-    const prods = await db
+    const baseQuery = db
       .select({
         id: products.id,
         categoryId: products.categoryId,
@@ -61,7 +93,10 @@ export async function GET(req: NextRequest) {
       })
       .from(products)
       .leftJoin(productCategories, eq(products.categoryId, productCategories.id))
-      .where(whereClause);
+      .where(whereClause)
+      .orderBy(orderByClause);
+
+    const prods = parsedLimit ? await baseQuery.limit(parsedLimit) : await baseQuery;
 
     // Fetch images only for matching products to prevent loading entire table
     const prodIds = prods.map((p) => p.id);
@@ -91,7 +126,7 @@ export async function GET(req: NextRequest) {
           isPrimary: i.isPrimary,
           sortOrder: i.sortOrder,
         })),
-        primaryImage: prodImages[0]?.imageUrl || "/placeholder-product.png",
+        primaryImage: prodImages[0]?.imageUrl || "/placeholder-product.svg",
       };
     });
 
@@ -101,7 +136,7 @@ export async function GET(req: NextRequest) {
       .orderBy(productCategories.sortOrder);
 
     const headers: Record<string, string> = {};
-    if (!search && availableOnly) {
+    if (!search && availableOnly && !inStockOnly && parsedMinPrice === null && parsedMaxPrice === null) {
       headers["Cache-Control"] = "public, s-maxage=60, stale-while-revalidate=300";
     } else {
       headers["Cache-Control"] = "no-store";

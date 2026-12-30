@@ -59,7 +59,7 @@ export function resolveNotificationLink(input: {
   // 3. Payment verification notifications
   if (entityType === "payment" && entityId) {
     if (recipientType === "admin") {
-      return `/admin/payments/reconciliation`;
+      return `/admin/payments`;
     }
     return linkUrl || `/account/orders`;
   }

@@ -27,7 +27,7 @@ export default function AdminPaymentSettingsPage() {
   const [upiEnabled, setUpiEnabled] = useState(true);
   const [merchantName, setMerchantName] = useState("Bishnu Studio");
   const [upiId, setUpiId] = useState("bishnustudio@icici");
-  const [qrMode, setQrMode] = useState<"generated" | "uploaded_image">("generated");
+  const [qrMode, setQrMode] = useState<"generated_upi_id" | "uploaded_image">("generated_upi_id");
   const [uploadedQrImageUrl, setUploadedQrImageUrl] = useState<string | null>(null);
   const [paymentInstructions, setPaymentInstructions] = useState("");
 
@@ -47,7 +47,7 @@ export default function AdminPaymentSettingsPage() {
       setUpiEnabled(s.upiEnabled ?? true);
       setMerchantName(s.merchantName || "Bishnu Studio");
       setUpiId(s.upiId || "bishnustudio@icici");
-      setQrMode(s.qrMode || "generated");
+      setQrMode(s.qrMode === "uploaded_image" ? "uploaded_image" : "generated_upi_id");
       setUploadedQrImageUrl(s.uploadedQrImageUrl || null);
       setPaymentInstructions(s.paymentInstructions || "");
     } catch (err: any) {
@@ -265,9 +265,9 @@ export default function AdminPaymentSettingsPage() {
               <div className="grid grid-cols-2 gap-3">
                 <button
                   type="button"
-                  onClick={() => setQrMode("generated")}
+                  onClick={() => setQrMode("generated_upi_id")}
                   className={`p-3.5 rounded-xl border text-left transition ${
-                    qrMode === "generated"
+                    qrMode === "generated_upi_id"
                       ? "border-purple-600 bg-purple-50/50 dark:bg-purple-950/40 ring-2 ring-purple-600/20"
                       : "border-gray-200 dark:border-slate-700 hover:border-gray-300 dark:hover:border-slate-600"
                   }`}
@@ -371,7 +371,7 @@ export default function AdminPaymentSettingsPage() {
                   {upiId || "your_vpa@bank"}
                 </span>
                 <span className="text-[10px] text-emerald-600 font-semibold block">
-                  Mode: {qrMode === "generated" ? "Dynamic UPI Generator" : "Uploaded Image"}
+                  Mode: {qrMode === "generated_upi_id" ? "Dynamic Amount QR" : "Custom Standee QR"}
                 </span>
               </div>
             </div>

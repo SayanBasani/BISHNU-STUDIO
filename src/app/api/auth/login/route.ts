@@ -2,10 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/db";
 import { users } from "@/db/schema";
 import { verifyPassword, validateAdminCredentials, createSession, setSessionCookie } from "@/lib/auth";
-import { checkRateLimit } from "@/lib/rate-limit";
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import { logAuditEvent, logAuthEvent } from "@/lib/audit";
 import { eq, or } from "drizzle-orm";
 import { z } from "zod";
+import { redactErrorForLog } from "@/lib/log-sanitizer";
 
 const loginSchema = z.object({
   identifier: z.string().min(3, "Please enter your email or mobile number"),
@@ -14,7 +15,7 @@ const loginSchema = z.object({
 
 export async function POST(req: NextRequest) {
   try {
-    const ip = req.headers.get("x-forwarded-for") || "127.0.0.1";
+    const ip = getClientIp(req);
     const userAgent = req.headers.get("user-agent") || undefined;
     const rateCheck = checkRateLimit(ip, "login", { limit: 10, windowMs: 60 * 1000 });
     if (!rateCheck.allowed) {
@@ -28,7 +29,7 @@ export async function POST(req: NextRequest) {
     const validation = loginSchema.safeParse(body);
     if (!validation.success) {
       return NextResponse.json(
-        { error: validation.error.errors[0].message },
+        { error: validation.error.issues[0].message },
         { status: 400 }
       );
     }
@@ -131,7 +132,7 @@ export async function POST(req: NextRequest) {
       ipAddress: ip,
       userAgent,
     });
-    setSessionCookie(sessionToken, expiresAt);
+    await setSessionCookie(sessionToken, expiresAt);
 
     await logAuditEvent({
       userId: user.id,
@@ -156,7 +157,7 @@ export async function POST(req: NextRequest) {
       user: safeUser,
     });
   } catch (error: any) {
-    console.error("Login error:", error);
+    console.error("Login error:", redactErrorForLog(error));
     return NextResponse.json(
       { error: "Login failed. Please try again later." },
       { status: 500 }

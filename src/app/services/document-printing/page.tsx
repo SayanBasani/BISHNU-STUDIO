@@ -6,7 +6,9 @@ import { useRouter } from "next/navigation";
 import { useCart } from "@/context/CartContext";
 import { useAuth } from "@/context/AuthContext";
 import FileUpload from "@/components/FileUpload";
-import { formatINR } from "@/lib/utils";
+import MobileStickyOrderBar from "@/components/ui/MobileStickyOrderBar";
+import ServiceSpecPreview from "@/components/ui/ServiceSpecPreview";
+import { formatINR, formatCountLabel } from "@/lib/utils";
 import { createDirectServiceIntent, saveCheckoutIntent } from "@/lib/checkout";
 import {
   FileText,
@@ -52,15 +54,16 @@ export default function DocumentPrintingPage() {
     }
   }, [uploadedFile]);
 
-  // Recalculate price dynamically whenever any configuration changes
+  // Recalculate price dynamically (debounced) whenever any configuration changes
   useEffect(() => {
-    let isCancelled = false;
-    const fetchPrice = async () => {
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
       setCalculating(true);
       try {
         const res = await fetch("/api/pricing/calculate", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
+          signal: controller.signal,
           body: JSON.stringify({
             serviceType: "document_print",
             payload: {
@@ -74,7 +77,7 @@ export default function DocumentPrintingPage() {
           }),
         });
         const data = await res.json();
-        if (data.success && !isCancelled) {
+        if (data.success && !controller.signal.aborted) {
           setPriceData({
             unitPrice: data.unitPrice,
             totalPrice: data.totalPrice,
@@ -82,15 +85,17 @@ export default function DocumentPrintingPage() {
           });
         }
       } catch (err) {
-        console.error("Price calculate failed:", err);
+        if ((err as Error)?.name !== "AbortError") {
+          console.error("Price calculate failed:", err);
+        }
       } finally {
-        if (!isCancelled) setCalculating(false);
+        if (!controller.signal.aborted) setCalculating(false);
       }
-    };
+    }, 220);
 
-    fetchPrice();
     return () => {
-      isCancelled = true;
+      clearTimeout(timer);
+      controller.abort();
     };
   }, [paperSize, printMode, sides, pageCount, copies, includeLamination]);
 
@@ -112,7 +117,10 @@ export default function DocumentPrintingPage() {
       id: `cart_doc_${Date.now()}`,
       itemType: "document_print" as const,
       name: `Document Print (${paperSize} ${printMode === "color" ? "Colour" : "B&W"})`,
-      description: `${pageCount} Pgs × ${copies} ${copies === 1 ? "Set" : "Sets"} | ${
+      description: `${formatCountLabel(pageCount, "Pg", "Pgs")} × ${formatCountLabel(
+        copies,
+        "Set"
+      )} | ${
         sides === "double" ? "Back-to-Back" : "Single-Sided"
       }${includeLamination ? " + Lamination" : ""} | File: ${uploadedFile.originalFilename}`,
       quantity: copies,
@@ -157,7 +165,7 @@ export default function DocumentPrintingPage() {
   };
 
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-10">
+    <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10 pb-24 lg:pb-10 space-y-10">
       {/* Header */}
       <div className="space-y-3">
         <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-100 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-300 text-xs font-semibold">
@@ -324,7 +332,7 @@ export default function DocumentPrintingPage() {
                 className="w-full px-3 py-2 rounded-xl input-theme text-sm font-bold text-center"
               />
               <p className="text-[10px] text-gray-400 dark:text-slate-500 mt-1">
-                Total prints: {pageCount * copies} pages
+                Total prints: {formatCountLabel(pageCount * copies, "page")}
               </p>
             </div>
           </div>
@@ -411,8 +419,18 @@ export default function DocumentPrintingPage() {
           </div>
         </div>
 
-        {/* Right: Live Price Breakdown */}
+        {/* Right: Live Preview & Price Breakdown */}
         <div className="lg:col-span-5 space-y-6">
+          <ServiceSpecPreview
+            serviceType="document_print"
+            paperSize={paperSize}
+            printMode={printMode}
+            sides={sides}
+            pageCount={pageCount}
+            copies={copies}
+            includeLamination={includeLamination}
+          />
+
           <div className="bg-white dark:bg-slate-900 rounded-2xl border border-gray-200 dark:border-slate-800 p-6 space-y-5 shadow-sm">
             <h3 className="font-bold text-gray-900 dark:text-white border-b border-gray-100 dark:border-slate-800 pb-3 flex items-center justify-between">
               <span>Cost Breakdown</span>
@@ -437,7 +455,7 @@ export default function DocumentPrintingPage() {
               <div className="flex justify-between">
                 <span>Total Pages:</span>
                 <span className="font-semibold text-gray-900 dark:text-white">
-                  {pageCount} pgs × {copies} {copies === 1 ? "copy" : "copies"} ({pageCount * copies} prints)
+                  {formatCountLabel(pageCount, "pg", "pgs")} × {formatCountLabel(copies, "copy", "copies")} ({formatCountLabel(pageCount * copies, "print")})
                 </span>
               </div>
               {includeLamination && (
@@ -451,15 +469,32 @@ export default function DocumentPrintingPage() {
             <div className="border-t border-gray-200 dark:border-slate-800 pt-3 flex items-baseline justify-between">
               <span className="font-bold text-gray-900 dark:text-white text-base">Estimated Price:</span>
               <div className="text-right">
-                <span className="text-2xl font-extrabold text-emerald-600 dark:text-emerald-400">
-                  {calculating ? "..." : formatINR(priceData.totalPrice)}
+                <span
+                  className={`text-2xl font-extrabold text-emerald-600 dark:text-emerald-400 transition-opacity ${
+                    calculating ? "opacity-60" : "opacity-100"
+                  }`}
+                >
+                  {formatINR(priceData.totalPrice)}
                 </span>
-                <p className="text-[10px] text-gray-400 dark:text-slate-500">All taxes included</p>
+                <p className="text-[10px] text-gray-400 dark:text-slate-500">
+                  {calculating ? "Updating quote..." : "All taxes included"}
+                </p>
               </div>
             </div>
           </div>
         </div>
       </div>
+
+      <MobileStickyOrderBar
+        totalAmount={priceData.totalPrice}
+        calculating={calculating}
+        subtitle={`${formatCountLabel(pageCount * copies, "print")} · ${paperSize}`}
+        primaryLabel="Order Now"
+        onPrimary={handleDirectOrder}
+        secondaryLabel={added ? "Added" : "Add"}
+        onSecondary={handleAddToCart}
+        secondaryActive={added}
+      />
     </div>
   );
 }

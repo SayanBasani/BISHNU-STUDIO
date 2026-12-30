@@ -14,19 +14,10 @@
 
 import { db } from "@/db";
 import { dbSyncOutbox, dbSyncHistory } from "@/db/schema";
+import * as pgSchema from "@/db/schema.pg";
 import { getDatabaseProviderManager } from "./db-provider";
 import { eq, asc, desc, sql } from "drizzle-orm";
 import crypto from "crypto";
-
-// Ensure Next environment variables are loaded in CLI/test contexts
-if (!process.env.NEON_DATABASE_URL && typeof window === "undefined") {
-  try {
-    const { loadEnvConfig } = require("@next/env");
-    loadEnvConfig(process.cwd());
-  } catch (e) {
-    // Ignore if @next/env unavailable
-  }
-}
 
 export interface SyncOutboxPayload {
   entityType: string;
@@ -167,15 +158,11 @@ export async function queueSyncOutboxEvent(params: SyncOutboxPayload, customDb?:
  * Safe to call with either the global db client or a transaction client `tx`.
  */
 export async function recordMutationIfInFallback(
-  txOrDb: any,
-  params: SyncOutboxPayload
+  _txOrDb: any,
+  _params: SyncOutboxPayload
 ): Promise<string | null> {
-  const manager = getDatabaseProviderManager();
-  const state = manager.getControlPlaneState();
-  if (state.mode !== "emergency_fallback") {
-    return null;
-  }
-  return await queueSyncOutboxEvent(params, txOrDb);
+  // Retired under PostgreSQL-only architecture (DATABASE.md)
+  return null;
 }
 
 /**
@@ -303,7 +290,7 @@ export async function retryFailedOutboxEvents(): Promise<{ resetCount: number }>
     })
     .where(eq(dbSyncOutbox.status, "failed"));
 
-  return { resetCount: (result as any)?.rowsAffected ?? 0 };
+  return { resetCount: (result as any)?.rowCount ?? (result as any)?.rowsAffected ?? 0 };
 }
 
 /**
@@ -539,10 +526,9 @@ async function detectConflict(
   payload: any,
   fallbackCreatedAt: number
 ): Promise<{ reason: string; targetData?: any } | null> {
-  const neonPg = require("@/db/schema.pg");
   const entityKey = entityType.toLowerCase();
   const exportName = getSchemaExportName(entityKey);
-  const targetTable = (neonPg as any)[exportName];
+  const targetTable = (pgSchema as any)[exportName];
 
   if (!targetTable) {
     return null;
@@ -674,7 +660,6 @@ async function applyMutationToNeon(
   operation: string,
   payload: any
 ): Promise<void> {
-  const neonPg = require("@/db/schema.pg");
   const entityKey = entityType.toLowerCase();
   const allowedFields = TABLE_FIELD_ALLOWLIST[entityKey];
 
@@ -683,7 +668,7 @@ async function applyMutationToNeon(
   }
 
   const exportName = getSchemaExportName(entityKey);
-  const targetTable = (neonPg as any)[exportName];
+  const targetTable = (pgSchema as any)[exportName];
 
   if (!targetTable) {
     throw new Error(`Target PostgreSQL table model not found for entity type '${entityType}' (export: ${exportName})`);

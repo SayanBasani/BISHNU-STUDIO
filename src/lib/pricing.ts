@@ -275,9 +275,10 @@ export async function calculatePhotoPrintPrice(
  */
 export async function calculateProductItemPrice(
   productId: string,
-  quantity: number
+  quantity: number,
+  dbClient: any = db
 ): Promise<{ unitPrice: number; totalPrice: number; product: any }> {
-  const productRows = await db
+  const productRows = await dbClient
     .select()
     .from(products)
     .where(eq(products.id, productId))

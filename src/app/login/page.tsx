@@ -4,6 +4,7 @@ import React, { useState, Suspense } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
+import { useShopSettings } from "@/context/ShopSettingsContext";
 import { Printer, AlertCircle, Loader2 } from "lucide-react";
 import PasswordInput from "@/components/ui/PasswordInput";
 
@@ -14,6 +15,7 @@ function LoginForm() {
   const searchParams = useSearchParams();
   const redirectUrl = searchParams.get("redirect") || "/";
   const { refreshUser } = useAuth();
+  const { shop } = useShopSettings();
 
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
@@ -65,7 +67,7 @@ function LoginForm() {
           <Printer className="w-7 h-7" />
         </div>
         <h2 className="text-2xl font-extrabold text-gray-900 dark:text-white tracking-tight">
-          Sign In to Bishnu Studio
+          Sign In to {shop.shopName}
         </h2>
         <p className="text-xs text-gray-500 dark:text-gray-400">
           Access your orders, track printing requests, and manage documents
@@ -74,12 +76,18 @@ function LoginForm() {
 
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
-          <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
+          <label
+            htmlFor="login-identifier"
+            className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1"
+          >
             Email Address or 10-Digit Mobile Number
           </label>
           <input
+            id="login-identifier"
+            name="identifier"
             type="text"
             required
+            autoComplete="username"
             placeholder="e.g. rahul@example.com or 9876543210"
             value={identifier}
             onChange={(e) => setIdentifier(e.target.value)}
@@ -89,7 +97,10 @@ function LoginForm() {
 
         <div>
           <div className="flex items-center justify-between mb-1">
-            <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300">
+            <label
+              htmlFor="login-password"
+              className="block text-xs font-semibold text-gray-700 dark:text-gray-300"
+            >
               Password
             </label>
             <Link
@@ -100,7 +111,10 @@ function LoginForm() {
             </Link>
           </div>
           <PasswordInput
+            id="login-password"
+            name="password"
             required
+            autoComplete="current-password"
             placeholder="••••••••"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
@@ -131,7 +145,7 @@ function LoginForm() {
       </form>
 
       <div className="text-center pt-2 border-t border-gray-100 dark:border-slate-800 text-xs text-gray-500 dark:text-gray-400">
-        Don't have an account yet?{" "}
+        Don&apos;t have an account yet?{" "}
         <Link
           href="/register"
           className="font-semibold text-blue-600 dark:text-blue-400 hover:underline"

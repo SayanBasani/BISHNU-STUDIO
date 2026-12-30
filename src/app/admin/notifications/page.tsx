@@ -4,6 +4,7 @@ import React, { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
+import { notifyNotificationsUpdated } from "@/components/NotificationBell";
 import {
   Bell,
   Check,
@@ -130,6 +131,7 @@ export default function AdminNotificationsPage() {
           prev.map((n) => (n.id === id ? { ...n, isRead: true } : n))
         );
         setUnreadCount((prev) => Math.max(prev - 1, 0));
+        notifyNotificationsUpdated("admin");
       }
     } catch {}
   };
@@ -144,6 +146,7 @@ export default function AdminNotificationsPage() {
       if (res.ok) {
         setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
         setUnreadCount(0);
+        notifyNotificationsUpdated("admin");
       }
     } catch {}
   };
@@ -159,6 +162,7 @@ export default function AdminNotificationsPage() {
           setUnreadCount((prev) => Math.max(prev - 1, 0));
         }
         setNotifications((prev) => prev.filter((n) => n.id !== id));
+        notifyNotificationsUpdated("admin");
       }
     } catch {}
   };
@@ -212,9 +216,9 @@ export default function AdminNotificationsPage() {
             <button
               type="button"
               onClick={handleMarkAllAsRead}
-              className="px-4 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold transition flex items-center gap-1.5 shadow-sm"
+              className="px-4 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold transition flex items-center gap-1.5 shadow-sm whitespace-nowrap shrink-0"
             >
-              <CheckCheck className="w-4 h-4" />
+              <CheckCheck className="w-4 h-4 shrink-0" />
               Mark all as read ({unreadCount})
             </button>
           )}

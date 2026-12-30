@@ -21,13 +21,20 @@ describe("Order Lifecycle & Snapshot Rules", () => {
       })
       .onConflictDoNothing();
   });
-  it("should generate unique, human-readable order references formatted like BS-YYMM-XXXX", () => {
+  it("should generate unique, human-readable order references formatted like BS-YYMM-XXXXXXXX with zero collisions across 10,000 IDs", () => {
     const ref1 = generateOrderReference();
     const ref2 = generateOrderReference();
 
-    expect(ref1).toMatch(/^BS-\d{4}-\d{4}$/);
-    expect(ref2).toMatch(/^BS-\d{4}-\d{4}$/);
+    const pattern = /^BS-\d{4}-[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{8}$/;
+    expect(ref1).toMatch(pattern);
+    expect(ref2).toMatch(pattern);
     expect(ref1).not.toEqual(ref2);
+
+    const seen = new Set<string>();
+    for (let i = 0; i < 10_000; i++) {
+      seen.add(generateOrderReference());
+    }
+    expect(seen.size).toBe(10_000);
   });
 
   it("should persist immutable historical price snapshots for order items", async () => {

@@ -31,17 +31,24 @@ import {
   servicePrices,
 } from "@/db/schema";
 import { eq, sql, inArray } from "drizzle-orm";
-import { formatINR } from "@/lib/utils";
+import { formatINR, formatLandmark } from "@/lib/utils";
 import { getShopSettings, DEFAULT_SETTINGS } from "@/lib/settings";
-import { resolveBusinessName } from "@/lib/business";
+import { resolveBusinessName, getPublicShopSettingsSSR } from "@/lib/business";
+import ProductThumb from "@/components/ui/ProductThumb";
 
 export const revalidate = 60;
 
-export const metadata: Metadata = {
-  title: "Bishnu Studio — Document Printing, PVC Smart Cards & Stationery",
-  description:
-    "Professional document printing, PVC identity cards, studio photo prints, and office stationery in Barasat, West Bengal. Order online with instant UPI verification.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { settings } = await getPublicShopSettingsSSR();
+  const brand = settings.shopName || "Bishnu Studio";
+  const cityState = [settings.cityTown, settings.state].filter(Boolean).join(", ");
+  return {
+    title: `${brand} — Document Printing, PVC Smart Cards & Stationery`,
+    description: `Professional document printing, PVC identity cards, studio photo prints, and office stationery${
+      cityState ? ` in ${cityState}` : ""
+    }. Order online with instant UPI verification.`,
+  };
+}
 
 export default async function HomePage() {
   // Parallel fetch independent homepage data to eliminate query waterfalls
@@ -96,6 +103,7 @@ export default async function HomePage() {
   ]);
 
   const effectiveShopName = resolveBusinessName(shop.shopName);
+  const formattedLandmark = formatLandmark(shop.landmark);
   const isStoreOpen = (shop as any).isOpen !== undefined ? Boolean((shop as any).isOpen) : true;
   const closedMessage = (shop as any).closedMessage || "We are currently closed for new orders. Store browsing and existing order tracking remain active.";
 
@@ -197,33 +205,25 @@ export default async function HomePage() {
               </h1>
 
               <p className="text-base sm:text-lg text-slate-600 dark:text-slate-300 leading-relaxed max-w-2xl mx-auto lg:mx-0">
-                Order document printing, waterproof PVC smart cards, and studio portraits online with transparent server pricing. Collect at our Barasat counter or receive doorstep delivery.
+                Order document printing, waterproof PVC smart cards, and studio portraits online with transparent server pricing. Collect at our {shop.cityTown || "local"} counter or receive doorstep delivery.
               </p>
 
-              {/* Primary Call to Action Buttons */}
+              {/* Primary Call to Action Buttons (1 Primary + 1 Secondary) */}
               <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-3.5 pt-2">
                 <Link
                   href="/services/document-printing"
-                  className="w-full sm:w-auto px-6 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-white dark:hover:bg-slate-100 text-white dark:text-slate-900 font-bold text-sm shadow-sm transition flex items-center justify-center gap-2"
+                  className="w-full sm:w-auto px-6 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-white dark:hover:bg-slate-100 text-white dark:text-slate-900 font-bold text-sm shadow-sm btn-press flex items-center justify-center gap-2"
                 >
-                  <FileText className="w-4 h-4" />
+                  <FileText className="w-4 h-4 shrink-0" />
                   Order Printing Online
                 </Link>
 
                 <Link
                   href="/shop"
-                  className="w-full sm:w-auto px-6 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 font-semibold text-sm border border-slate-200 dark:border-slate-700 transition flex items-center justify-center gap-2"
+                  className="w-full sm:w-auto px-6 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 font-semibold text-sm border border-slate-200 dark:border-slate-700 btn-press flex items-center justify-center gap-2"
                 >
-                  <ShoppingBag className="w-4 h-4 text-slate-500" />
+                  <ShoppingBag className="w-4 h-4 text-slate-500 shrink-0" />
                   Browse Stationery Shop
-                </Link>
-
-                <Link
-                  href="/services/pvc-card"
-                  className="w-full sm:w-auto px-6 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 font-semibold text-sm border border-slate-200 dark:border-slate-700 transition flex items-center justify-center gap-2"
-                >
-                  <CreditCard className="w-4 h-4 text-slate-500" />
-                  PVC Cards
                 </Link>
               </div>
 
@@ -265,7 +265,7 @@ export default async function HomePage() {
                   >
                     <span
                       className={`w-1.5 h-1.5 rounded-full ${
-                        isStoreOpen ? "bg-emerald-500 animate-pulse" : "bg-rose-500"
+                        isStoreOpen ? "bg-emerald-500" : "bg-rose-500"
                       }`}
                     />
                     {isStoreOpen ? "Open Today" : "Closed Today"}
@@ -292,7 +292,7 @@ export default async function HomePage() {
                       <p className="text-slate-600 dark:text-slate-400 leading-relaxed">
                         {shop.building ? `${shop.building}, ` : ""}
                         {shop.street ? `${shop.street}, ` : ""}
-                        {shop.landmark ? `Near ${shop.landmark}, ` : ""}
+                        {formattedLandmark ? `${formattedLandmark}, ` : ""}
                         {shop.cityTown}, {shop.state} &ndash; {shop.pinCode}
                       </p>
                     </div>
@@ -360,14 +360,14 @@ export default async function HomePage() {
             return (
               <div
                 key={srv.key}
-                className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800/80 rounded-2xl p-6 flex flex-col justify-between shadow-sm hover:border-slate-400 dark:hover:border-slate-600 transition group"
+                className="surface-card-interactive p-6 flex flex-col justify-between group"
               >
                 <div className="space-y-4">
-                  <div className="flex items-center justify-between">
-                    <div className="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 flex items-center justify-center">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 flex items-center justify-center shrink-0">
                       <Icon className="w-5 h-5" />
                     </div>
-                    <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200">
+                    <span className="text-xs font-semibold font-mono tabular-nums px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 whitespace-nowrap">
                       {srv.startingPrice}
                     </span>
                   </div>
@@ -485,26 +485,19 @@ export default async function HomePage() {
               return (
                 <div
                   key={prod.id}
-                  className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800/80 overflow-hidden shadow-sm hover:border-slate-400 dark:hover:border-slate-600 transition flex flex-col justify-between group"
+                  className="surface-card-interactive overflow-hidden flex flex-col justify-between group"
                 >
                   <div>
                     {/* Product Image Container */}
                     <div className="relative aspect-[4/3] bg-slate-100 dark:bg-slate-800/80 overflow-hidden flex items-center justify-center">
-                      {prod.imageUrl ? (
-                        <img
-                          src={prod.imageUrl}
-                          alt={prod.name}
-                          className="w-full h-full object-cover group-hover:scale-105 transition duration-300 motion-reduce:transition-none"
-                        />
-                      ) : (
-                        <div className="p-4 text-center text-slate-400">
-                          <ShoppingBag className="w-8 h-8 mx-auto mb-1 stroke-1" />
-                          <span className="text-[11px] font-medium">{effectiveShopName}</span>
-                        </div>
-                      )}
+                      <ProductThumb
+                        src={prod.imageUrl}
+                        alt={prod.name}
+                        className="w-full h-full object-cover motion-reduce:transition-none"
+                      />
 
                       {hasDiscount && prod.discountedPrice && (
-                        <span className="absolute top-2.5 left-2.5 bg-rose-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-full shadow-sm">
+                        <span className="absolute top-2.5 left-2.5 bg-rose-600 text-white text-[10px] font-bold tabular-nums px-2 py-0.5 rounded-full shadow-sm">
                           SAVE {Math.round(((prod.price - prod.discountedPrice) / prod.price) * 100)}%
                         </span>
                       )}
@@ -519,22 +512,22 @@ export default async function HomePage() {
                       <div className="flex items-center justify-between text-[11px] text-slate-400">
                         <span className="font-mono text-[10px]">{prod.sku}</span>
                         {prod.categoryName && (
-                          <span className="font-medium text-slate-600 dark:text-slate-400">
+                          <span className="font-medium text-slate-600 dark:text-slate-400 truncate max-w-[130px]">
                             {prod.categoryName}
                           </span>
                         )}
                       </div>
 
-                      <h3 className="font-bold text-slate-900 dark:text-white text-sm line-clamp-2">
+                      <h3 className="font-bold text-slate-900 dark:text-white text-sm line-clamp-2 min-h-[2.5rem]">
                         {prod.name}
                       </h3>
 
                       <div className="flex items-baseline gap-2 pt-1">
-                        <span className="text-base font-extrabold text-slate-900 dark:text-white">
+                        <span className="text-base font-extrabold price-tabular text-slate-900 dark:text-white">
                           {formatINR(prod.discountedPrice || prod.price)}
                         </span>
                         {hasDiscount && (
-                          <span className="text-xs text-slate-400 line-through">
+                          <span className="text-xs price-tabular text-slate-400 line-through">
                             {formatINR(prod.price)}
                           </span>
                         )}
@@ -545,7 +538,7 @@ export default async function HomePage() {
                   <div className="p-4 pt-0">
                     <Link
                       href={`/shop/${prod.id}`}
-                      className="w-full py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-900 dark:text-white text-xs font-semibold flex items-center justify-center transition"
+                      className="w-full py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-900 dark:text-white text-xs font-semibold flex items-center justify-center btn-press"
                     >
                       View Details
                     </Link>

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getAuthSession } from "@/lib/auth";
+import { getAuthSession, clearSessionMemoryCache } from "@/lib/auth";
 import {
   validateFileBuffer,
   saveFileToStorage,
@@ -8,6 +8,7 @@ import {
 import { db } from "@/db";
 import { users, orderFiles } from "@/db/schema";
 import { logAuditEvent } from "@/lib/audit";
+import { safeApiError } from "@/lib/errors";
 import { eq } from "drizzle-orm";
 import { createRequestTimer } from "@/lib/perf";
 
@@ -113,6 +114,9 @@ export async function POST(req: NextRequest) {
         .where(eq(users.id, auth.user.id));
     });
 
+    // Evict cached session user immediately so /api/auth/me reflects the new avatar on reload
+    clearSessionMemoryCache();
+
     // Post-commit cleanup: safely delete previous avatar storage file if it existed
     if (previousAvatarUrl && previousAvatarUrl !== downloadUrl) {
       try {
@@ -159,15 +163,10 @@ export async function POST(req: NextRequest) {
       })
     );
   } catch (error: any) {
-    console.error("Profile picture upload error:", error);
-    const errorMessage = error?.message?.startsWith("CRITICAL_STORAGE_ERROR")
-      ? error.message
-      : "Failed to upload profile picture. Please try again.";
     return timer.finish(
-      NextResponse.json(
-        { error: errorMessage },
-        { status: 500 }
-      )
+      safeApiError(error, "Failed to upload profile picture. Please try again.", {
+        context: "Account Avatar Upload",
+      })
     );
   }
 }
@@ -206,6 +205,9 @@ export async function DELETE(req: NextRequest) {
         })
         .where(eq(users.id, auth.user.id));
     });
+
+    // Evict cached session user immediately so /api/auth/me reflects avatar removal on reload
+    clearSessionMemoryCache();
 
     // Post-commit cleanup: safely delete file on disk
     if (prevUrl) {

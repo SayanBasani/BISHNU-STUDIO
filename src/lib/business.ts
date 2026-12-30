@@ -9,7 +9,8 @@
  * 3. Safe, non-secret system fallbacks ("Bishnu Studio", "/logo.png")
  */
 
-import { getShopSettings, ShopSettingsData } from "./settings";
+import { getShopSettings, getShopSettingsWithMeta, ShopSettingsData } from "./settings";
+import { PublicShopSettings, normalizePublicShopSettings } from "./public-settings";
 
 export interface BusinessConfig {
   businessName: string;
@@ -189,5 +190,25 @@ export async function getAuthoritativeBusinessConfig(): Promise<BusinessConfig> 
     cityTown: shop.cityTown || "Barasat",
     state: shop.state || "West Bengal",
     pinCode: shop.pinCode || "700001",
+  };
+}
+
+export async function getPublicShopSettingsSSR(): Promise<{
+  settings: PublicShopSettings;
+  fromDatabase: boolean;
+}> {
+  const { data: shop, fromDatabase } = await getShopSettingsWithMeta();
+  const effectiveShopName = resolveBusinessName(shop.shopName);
+  const effectiveLogoUrl = resolveLogoPath(shop.logoUrl);
+
+  return {
+    fromDatabase,
+    settings: normalizePublicShopSettings({
+      ...shop,
+      shopName: effectiveShopName,
+      businessName: effectiveShopName,
+      logoUrl: effectiveLogoUrl,
+      merchantName: shop.merchantName || effectiveShopName,
+    }),
   };
 }

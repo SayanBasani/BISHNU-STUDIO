@@ -21,6 +21,7 @@
 /data/*.sql
 /data/*.backup
 /data/*.dump.gz
+/data/backups/
 /data/storage-migration-state.json
 /data/db-control-plane.json
 
@@ -32,6 +33,9 @@
 # Credentials, Private Keys & Certificates
 *.pem
 *.key
+*.p12
+*.pfx
+*.jks
 *.cert
 *.crt
 
@@ -41,15 +45,19 @@ yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
+*.log
 
 # Environment Configuration Files (Contains secrets, API keys, passwords)
 .env
-.env*.local
-.env.development.local
-.env.test.local
-.env.production.local
-*.env
+.env.*
 !.env.example
+*.env
+.dev.vars
+.dev.vars.*
+.wrangler/
+.open-next/
+.vercel/
+wrangler.local.toml
 
 # OS & Editor Files
 .DS_Store

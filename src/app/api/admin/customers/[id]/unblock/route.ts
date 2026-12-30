@@ -1,10 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAuthSession, unblockCustomer } from "@/lib/auth";
 import { logAuditEvent } from "@/lib/audit";
+import { getClientIp } from "@/lib/rate-limit";
+import { safeApiError } from "@/lib/errors";
 
 export async function POST(
   req: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const auth = await getAuthSession();
@@ -12,14 +14,14 @@ export async function POST(
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const { id } = params;
+    const { id } = await params;
 
     await unblockCustomer({
       userId: id,
       adminId: auth.user.id,
     });
 
-    const ip = req.headers.get("x-forwarded-for") || "127.0.0.1";
+    const ip = getClientIp(req);
     await logAuditEvent({
       userId: auth.user.id,
       action: "unblock_customer",
@@ -51,10 +53,9 @@ export async function POST(
       message: "Customer account restored to active status successfully.",
     });
   } catch (error: any) {
-    console.error("Unblock customer error:", error);
-    return NextResponse.json(
-      { error: error?.message || "Failed to unblock customer." },
-      { status: 500 }
-    );
+    return safeApiError(error, "Failed to unblock customer.", {
+      context: "Unblock Customer",
+      allowMessagePatterns: [/^Customer not found$/i],
+    });
   }
 }

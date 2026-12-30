@@ -3,12 +3,12 @@ import { getAuthSession } from "@/lib/auth";
 import { db } from "@/db";
 import { orders, orderItems, products } from "@/db/schema";
 import { logAuditEvent } from "@/lib/audit";
-import { recordMutationIfInFallback } from "@/lib/db-sync";
-import { eq } from "drizzle-orm";
+import { TransactionDomainError, mapTransactionErrorToResponse } from "@/lib/tx";
+import { and, eq, sql } from "drizzle-orm";
 
 export async function POST(
   req: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const auth = await getAuthSession();
@@ -16,92 +16,83 @@ export async function POST(
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const { id } = params;
-    const orderRows = await db
-      .select()
-      .from(orders)
-      .where(eq(orders.id, id))
-      .limit(1);
-
-    if (orderRows.length === 0) {
-      return NextResponse.json({ error: "Order not found" }, { status: 404 });
-    }
-
-    const order = orderRows[0];
+    const { id } = await params;
     const isAdmin = auth.user.role === "admin" || auth.user.role === "staff";
 
-    if (!isAdmin && order.customerId !== auth.user.id) {
-      return NextResponse.json(
-        { error: "Forbidden. You cannot cancel this order." },
-        { status: 403 }
-      );
-    }
+    const { order } = await db.transaction(async (tx) => {
+      // Lock order row so concurrent cancel / verify / status transitions serialize strictly
+      await tx.execute(sql`SELECT id FROM orders WHERE id = ${id} FOR UPDATE`);
 
-    // Cancellation business rule: can only cancel if still 'pending'
-    if (order.orderStatus !== "pending") {
-      return NextResponse.json(
-        {
-          error: `Order cannot be cancelled because it is already "${order.orderStatus.replace(/_/g, " ")}". Please contact the shop directly at 9876543210.`,
-        },
-        { status: 400 }
-      );
-    }
+      const orderRows = await tx
+        .select()
+        .from(orders)
+        .where(eq(orders.id, id))
+        .limit(1);
 
-    // Update status to cancelled
-    const cancelNow = Date.now();
-    await db
-      .update(orders)
-      .set({
-        orderStatus: "cancelled",
-        updatedAt: cancelNow,
-      })
-      .where(eq(orders.id, id));
-
-    await recordMutationIfInFallback(db, {
-      entityType: "orders",
-      entityId: id,
-      operation: "UPDATE",
-      payload: {
-        id,
-        orderStatus: "cancelled",
-        updatedAt: cancelNow,
-      },
-    });
-
-    // Return products to inventory if any
-    const items = await db
-      .select()
-      .from(orderItems)
-      .where(eq(orderItems.orderId, id));
-
-    for (const item of items) {
-      if (item.productId && item.quantity > 0) {
-        const prod = await db
-          .select({ stock: products.stockQuantity })
-          .from(products)
-          .where(eq(products.id, item.productId))
-          .limit(1);
-
-        if (prod.length > 0) {
-          const newStock = prod[0].stock + item.quantity;
-          await db
-            .update(products)
-            .set({ stockQuantity: newStock, updatedAt: cancelNow })
-            .where(eq(products.id, item.productId));
-
-          await recordMutationIfInFallback(db, {
-            entityType: "products",
-            entityId: item.productId,
-            operation: "UPDATE",
-            payload: {
-              id: item.productId,
-              stockQuantity: newStock,
-              updatedAt: cancelNow,
-            },
-          });
-        }
+      if (orderRows.length === 0) {
+        throw new TransactionDomainError(404, "Order not found");
       }
-    }
+
+      const targetOrder = orderRows[0];
+
+      if (!isAdmin && targetOrder.customerId !== auth.user.id) {
+        throw new TransactionDomainError(
+          403,
+          "Forbidden. You cannot cancel this order."
+        );
+      }
+
+      // Cancellation business rule: can only cancel if still 'pending'
+      if (targetOrder.orderStatus !== "pending") {
+        throw new TransactionDomainError(
+          400,
+          `Order cannot be cancelled because it is already "${targetOrder.orderStatus.replace(/_/g, " ")}". Please contact the shop directly at 9876543210.`
+        );
+      }
+
+      // Conditional status claim
+      const cancelNow = Date.now();
+      const cancelledRows = await tx
+        .update(orders)
+        .set({
+          orderStatus: "cancelled",
+          updatedAt: cancelNow,
+        })
+        .where(and(eq(orders.id, id), eq(orders.orderStatus, "pending")))
+        .returning({ id: orders.id });
+
+      if (cancelledRows.length === 0) {
+        throw new TransactionDomainError(
+          400,
+          "Order could not be cancelled because its status changed concurrently."
+        );
+      }
+
+      // Return products to inventory atomically in deterministic productId order
+      const items = await tx
+        .select()
+        .from(orderItems)
+        .where(eq(orderItems.orderId, id));
+
+      const productItems = items
+        .filter(
+          (item): item is typeof item & { productId: string } =>
+            Boolean(item.productId) && item.quantity > 0
+        )
+        .sort((a, b) => a.productId.localeCompare(b.productId));
+
+      for (const item of productItems) {
+        await tx
+          .update(products)
+          .set({
+            stockQuantity: sql`${products.stockQuantity} + ${item.quantity}`,
+            updatedAt: cancelNow,
+          })
+          .where(eq(products.id, item.productId));
+      }
+
+      return { order: targetOrder };
+    });
 
     await logAuditEvent({
       userId: auth.user.id,
@@ -150,6 +141,8 @@ export async function POST(
       message: "Order has been cancelled successfully.",
     });
   } catch (error) {
+    const mapped = mapTransactionErrorToResponse(error, "Failed to cancel order");
+    if (mapped) return mapped;
     return NextResponse.json(
       { error: "Failed to cancel order" },
       { status: 500 }

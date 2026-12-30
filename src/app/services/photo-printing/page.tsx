@@ -6,7 +6,9 @@ import { useRouter } from "next/navigation";
 import { useCart } from "@/context/CartContext";
 import { useAuth } from "@/context/AuthContext";
 import FileUpload from "@/components/FileUpload";
-import { formatINR } from "@/lib/utils";
+import MobileStickyOrderBar from "@/components/ui/MobileStickyOrderBar";
+import ServiceSpecPreview from "@/components/ui/ServiceSpecPreview";
+import { formatINR, formatServiceOptionLabel, formatCountLabel } from "@/lib/utils";
 import { createDirectServiceIntent, saveCheckoutIntent } from "@/lib/checkout";
 import {
   Camera,
@@ -43,13 +45,14 @@ export default function PhotoPrintingPage() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    let isCancelled = false;
-    const fetchPrice = async () => {
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
       setCalculating(true);
       try {
         const res = await fetch("/api/pricing/calculate", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
+          signal: controller.signal,
           body: JSON.stringify({
             serviceType: "photo_print",
             payload: {
@@ -61,7 +64,7 @@ export default function PhotoPrintingPage() {
           }),
         });
         const data = await res.json();
-        if (data.success && !isCancelled) {
+        if (data.success && !controller.signal.aborted) {
           setPriceData({
             unitPrice: data.unitPrice,
             totalPrice: data.totalPrice,
@@ -69,15 +72,17 @@ export default function PhotoPrintingPage() {
           });
         }
       } catch (err) {
-        console.error("Photo price calculate error:", err);
+        if ((err as Error)?.name !== "AbortError") {
+          console.error("Photo price calculate error:", err);
+        }
       } finally {
-        if (!isCancelled) setCalculating(false);
+        if (!controller.signal.aborted) setCalculating(false);
       }
-    };
+    }, 220);
 
-    fetchPrice();
     return () => {
-      isCancelled = true;
+      clearTimeout(timer);
+      controller.abort();
     };
   }, [photoSize, photoFinish, copies]);
 
@@ -99,9 +104,9 @@ export default function PhotoPrintingPage() {
       id: `cart_photo_${Date.now()}`,
       itemType: "photo_print" as const,
       name: `Photo Print - ${priceData.description}`,
-      description: `${copies} ${copies === 1 ? "Print/Set" : "Prints/Sets"} (${
-        photoFinish === "matte" ? "Matte Silk" : "High Gloss"
-      }) | File: ${uploadedFile.originalFilename}`,
+      description: `${formatCountLabel(copies, "Print/Set", "Prints/Sets")} (${formatServiceOptionLabel(
+        photoFinish
+      )}) | File: ${uploadedFile.originalFilename}`,
       quantity: copies,
       unitPrice: priceData.unitPrice,
       totalPrice: priceData.totalPrice,
@@ -142,7 +147,7 @@ export default function PhotoPrintingPage() {
   };
 
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-10">
+    <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10 pb-24 lg:pb-10 space-y-10">
       {/* Header */}
       <div className="space-y-3">
         <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-rose-100 dark:bg-rose-950/80 text-rose-800 dark:text-rose-300 text-xs font-semibold">
@@ -350,8 +355,15 @@ export default function PhotoPrintingPage() {
           </div>
         </div>
 
-        {/* Right: Price Breakdown */}
+        {/* Right: Live Preview & Price Breakdown */}
         <div className="lg:col-span-5 space-y-6">
+          <ServiceSpecPreview
+            serviceType="photo_print"
+            photoSize={photoSize}
+            photoFinish={photoFinish}
+            copies={copies}
+          />
+
           <div className="bg-white dark:bg-slate-900 rounded-2xl border border-gray-200 dark:border-slate-800 p-6 space-y-5 shadow-sm">
             <h3 className="font-bold text-gray-900 dark:text-white border-b border-gray-100 dark:border-slate-800 pb-3 flex items-center justify-between">
               <span>Price Summary</span>
@@ -363,14 +375,14 @@ export default function PhotoPrintingPage() {
             <div className="space-y-2.5 text-sm text-gray-600 dark:text-gray-300">
               <div className="flex justify-between">
                 <span>Selected Size:</span>
-                <span className="font-semibold text-gray-900 dark:text-white text-right capitalize">
-                  {photoSize.replace(/_/g, " ")}
+                <span className="font-semibold text-gray-900 dark:text-white text-right">
+                  {formatServiceOptionLabel(photoSize)}
                 </span>
               </div>
               <div className="flex justify-between">
                 <span>Paper Texture:</span>
-                <span className="font-semibold text-gray-900 dark:text-white capitalize">
-                  {photoFinish}
+                <span className="font-semibold text-gray-900 dark:text-white text-right">
+                  {formatServiceOptionLabel(photoFinish)}
                 </span>
               </div>
               <div className="flex justify-between">
@@ -382,7 +394,7 @@ export default function PhotoPrintingPage() {
               <div className="flex justify-between">
                 <span>Quantity:</span>
                 <span className="font-semibold text-gray-900 dark:text-white">
-                  {copies} {copies === 1 ? "print" : "prints"}
+                  {formatCountLabel(copies, "print")}
                 </span>
               </div>
             </div>
@@ -390,15 +402,32 @@ export default function PhotoPrintingPage() {
             <div className="border-t border-gray-200 dark:border-slate-800 pt-3 flex items-baseline justify-between">
               <span className="font-bold text-gray-900 dark:text-white text-base">Estimated Total:</span>
               <div className="text-right">
-                <span className="text-2xl font-extrabold text-rose-600 dark:text-rose-400">
-                  {calculating ? "..." : formatINR(priceData.totalPrice)}
+                <span
+                  className={`text-2xl font-extrabold text-rose-600 dark:text-rose-400 transition-opacity ${
+                    calculating ? "opacity-60" : "opacity-100"
+                  }`}
+                >
+                  {formatINR(priceData.totalPrice)}
                 </span>
-                <p className="text-[10px] text-gray-400 dark:text-slate-500">All taxes included</p>
+                <p className="text-[10px] text-gray-400 dark:text-slate-500">
+                  {calculating ? "Updating quote..." : "All taxes included"}
+                </p>
               </div>
             </div>
           </div>
         </div>
       </div>
+
+      <MobileStickyOrderBar
+        totalAmount={priceData.totalPrice}
+        calculating={calculating}
+        subtitle={`${formatServiceOptionLabel(photoSize)} · ${formatCountLabel(copies, "print")}`}
+        primaryLabel="Order Now"
+        onPrimary={handleDirectOrder}
+        secondaryLabel={added ? "Added" : "Add"}
+        onSecondary={handleAddToCart}
+        secondaryActive={added}
+      />
     </div>
   );
 }

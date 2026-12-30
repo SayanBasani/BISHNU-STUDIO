@@ -141,29 +141,15 @@ describe("BS-FINAL-06: Outbox Atomicity, Dependency Replay, Conflict Rules & Rec
       expect(result).toBeNull();
     });
 
-    it("should record outbox event when operating in emergency_fallback mode", async () => {
-      // Temporarily simulate Mode B state
-      const origState = manager.getControlPlaneState();
-      manager.saveControlPlaneState({ mode: "emergency_fallback" });
+    it("should return null as no-op because SQLite emergency fallback is retired under PostgreSQL-only", async () => {
+      const result = await recordMutationIfInFallback(db, {
+        entityType: "orders",
+        entityId: "ord_fallback_001",
+        operation: "INSERT",
+        payload: { id: "ord_fallback_001", orderReference: "ORD-FB-01", totalAmount: 350 },
+      });
 
-      try {
-        const eventId = await recordMutationIfInFallback(db, {
-          entityType: "orders",
-          entityId: "ord_fallback_001",
-          operation: "INSERT",
-          payload: { id: "ord_fallback_001", orderReference: "ORD-FB-01", totalAmount: 350 },
-        });
-
-        expect(eventId).not.toBeNull();
-        if (eventId) createdEventIds.push(eventId);
-
-        const rows = await db.select().from(dbSyncOutbox).where(eq(dbSyncOutbox.id, eventId!));
-        expect(rows.length).toBe(1);
-        expect(rows[0].entityType).toBe("orders");
-        expect(rows[0].status).toBe("pending");
-      } finally {
-        manager.saveControlPlaneState({ mode: origState.mode });
-      }
+      expect(result).toBeNull();
     });
   });
 

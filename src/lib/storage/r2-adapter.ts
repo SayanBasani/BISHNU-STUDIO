@@ -7,6 +7,7 @@ import {
 } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { StorageAdapter, StorageProviderType } from "./types";
+import { redactErrorForLog } from "../log-sanitizer";
 
 export interface R2Config {
   accountId?: string;
@@ -75,7 +76,7 @@ export class R2StorageAdapter implements StorageAdapter {
 
       return { storageKey: cleanKey, publicUrl };
     } catch (err: any) {
-      console.error(`R2 upload failed for key ${cleanKey}:`, err.message || err);
+      console.error(`R2 upload failed for key ${cleanKey}:`, redactErrorForLog(err));
       throw new Error(`Failed to upload object to cloud storage.`);
     }
   }
@@ -99,7 +100,7 @@ export class R2StorageAdapter implements StorageAdapter {
       if (err.name === "NoSuchKey" || err.$metadata?.httpStatusCode === 404) {
         throw new Error(`Object not found in cloud storage: ${cleanKey}`);
       }
-      console.error(`R2 download error for key ${cleanKey}:`, err.message || err);
+      console.error(`R2 download error for key ${cleanKey}:`, redactErrorForLog(err));
       throw new Error(`Failed to retrieve object from cloud storage.`);
     }
   }
@@ -114,7 +115,7 @@ export class R2StorageAdapter implements StorageAdapter {
       await this.client.send(command);
       return true;
     } catch (err: any) {
-      console.error(`R2 delete failed for key ${cleanKey}:`, err.message || err);
+      console.error(`R2 delete failed for key ${cleanKey}:`, redactErrorForLog(err));
       return false;
     }
   }
@@ -145,7 +146,7 @@ export class R2StorageAdapter implements StorageAdapter {
       });
       return await getSignedUrl(this.client, command, { expiresIn: expiresInSec });
     } catch (err: any) {
-      console.error(`Failed to generate signed URL for key ${cleanKey}:`, err.message || err);
+      console.error(`Failed to generate signed URL for key ${cleanKey}:`, redactErrorForLog(err));
       throw new Error("Failed to generate secure signed download URL.");
     }
   }

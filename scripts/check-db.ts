@@ -1,9 +1,13 @@
 import { loadEnvConfig } from "@next/env";
 loadEnvConfig(process.cwd());
 
-import { neon } from "@neondatabase/serverless";
-import { createClient as createLibsqlClient } from "@libsql/client";
-import { sql } from "drizzle-orm";
+import { Pool as PgPool } from "pg";
+import { Pool as NeonPool, neonConfig } from "@neondatabase/serverless";
+import { getDatabaseProviderManager, isLocalPostgresUrl, isPostgresUrl } from "../src/lib/db-provider";
+
+if (typeof globalThis.WebSocket !== "undefined") {
+  neonConfig.webSocketConstructor = globalThis.WebSocket;
+}
 
 function maskUrl(url?: string): string {
   if (!url) return "[NOT CONFIGURED]";
@@ -17,93 +21,77 @@ function maskUrl(url?: string): string {
 
 async function checkDatabase() {
   console.log("===============================================================================");
-  console.log("       BISHNU STUDIO — DATABASE CONNECTIVITY & HEALTH CHECK                    ");
+  console.log("       BISHNU STUDIO — POSTGRESQL CONNECTIVITY & HEALTH CHECK                  ");
   console.log("===============================================================================");
 
-  const dbUrl = process.env.DATABASE_URL;
+  const manager = getDatabaseProviderManager();
+  const state = manager.getControlPlaneState();
+  const dbUrl =
+    state.activeProvider === "neon-postgres"
+      ? manager.resolveNeonUrl()
+      : manager.resolveLocalPostgresUrl();
   const directUrl = process.env.DIRECT_URL;
-  const isPostgres = dbUrl?.startsWith("postgres://") || dbUrl?.startsWith("postgresql://");
-  const isSqlite = dbUrl?.startsWith("file:") || !dbUrl;
 
-  console.log(`DATABASE_URL Configured : ${Boolean(dbUrl)} [${maskUrl(dbUrl)}]`);
+  console.log(`Operating Mode          : ${state.mode}`);
+  console.log(`Active Provider         : ${state.activeProvider}`);
+  console.log(`Active URL Configured   : ${Boolean(dbUrl)} [${maskUrl(dbUrl)}]`);
   console.log(`DIRECT_URL Configured   : ${Boolean(directUrl)} [${maskUrl(directUrl)}]`);
-  console.log(`Active Provider         : ${isPostgres ? "Neon PostgreSQL (Cloud Serverless)" : "SQLite / LibSQL (Local Embedded)"}`);
   console.log("-------------------------------------------------------------------------------");
 
-  if (!dbUrl && !isSqlite) {
-    console.error("[✕] ERROR: DATABASE_URL environment variable is missing.");
-    console.error("    Please configure DATABASE_URL in .env.local.");
+  if (!isPostgresUrl(dbUrl)) {
+    console.error("[✕] ERROR: Valid PostgreSQL connection URL is missing.");
+    console.error("    Configure DATABASE_URL in .env.local (e.g. postgresql://... ).");
     process.exit(1);
   }
 
-  // 1. PostgreSQL Connectivity Check
-  if (isPostgres) {
-    console.log("Initiating bounded ping test against Neon PostgreSQL (Timeout: 5000ms)...");
-    const startTime = Date.now();
+  const isLocal = isLocalPostgresUrl(dbUrl);
+  const label = isLocal ? "Local PostgreSQL (Docker/localhost)" : "Neon Serverless PostgreSQL";
+  console.log(`Initiating bounded ping test against ${label} (Timeout: 5000ms)...`);
+  const startTime = Date.now();
+
+  try {
+    const pool = isLocal
+      ? new PgPool({ connectionString: dbUrl!, connectionTimeoutMillis: 5000 })
+      : new NeonPool({ connectionString: dbUrl! });
 
     try {
-      // Enforce 5-second timeout promise race
-      const timeoutPromise = new Promise((_, reject) =>
-        setTimeout(() => reject(new Error("Connection timed out after 5000ms.")), 5000)
+      const queryable = pool as PgPool;
+      await Promise.race([
+        queryable.query("SELECT 1 as ping"),
+        new Promise((_, reject) =>
+          setTimeout(() => reject(new Error("Connection timed out after 5000ms.")), 5000)
+        ),
+      ]);
+      const latencyMs = Date.now() - startTime;
+      console.log(`[✓] SUCCESS: Connected to ${label}! Ping latency: ${latencyMs} ms`);
+
+      const tables = await queryable.query(
+        "SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' ORDER BY table_name;"
       );
 
-      const client = neon(dbUrl!);
-      const pingPromise = client`SELECT 1 as ping`;
-
-      await Promise.race([pingPromise, timeoutPromise]);
-      const latencyMs = Date.now() - startTime;
-
-      console.log(`[✓] SUCCESS: Connected to Neon PostgreSQL! Ping latency: ${latencyMs} ms`);
-
-      // Inspect tables in public schema
-      const tables = await client`
-        SELECT table_name 
-        FROM information_schema.tables 
-        WHERE table_schema = 'public' 
-        ORDER BY table_name;
-      `;
-
-      console.log(`[i] Schema Status: ${tables.length} tables present in 'public' schema.`);
-      if (tables.length === 0) {
+      console.log(`[i] Schema Status: ${tables.rows.length} tables present in 'public' schema.`);
+      if (tables.rows.length === 0) {
         console.log("    Notice: Database is currently EMPTY. Run 'npm run db:migrate' to create schema.");
       } else {
-        console.log(`    Tables: ${tables.map((t: any) => t.table_name).join(", ")}`);
+        console.log(`    Tables: ${tables.rows.map((t: any) => t.table_name).join(", ")}`);
       }
-
-      console.log("===============================================================================");
-      console.log("Database connectivity check PASSED.");
-      process.exit(0);
-    } catch (err: any) {
-      const latencyMs = Date.now() - startTime;
-      console.error(`[✕] FAILED: Could not connect to Neon PostgreSQL (${latencyMs} ms).`);
-      console.error(`    Reason: ${err.message || "Unknown error"}`);
-      console.error("    Check your network connection, SSL settings (?sslmode=require), and credentials.");
-      console.log("===============================================================================");
-      process.exit(1);
+    } finally {
+      await pool.end().catch(() => {});
     }
-  }
 
-  // 2. Local SQLite Connectivity Check
-  const effectiveSqliteUrl = dbUrl || "file:./data/bishnu.db";
-  console.log(`Testing local SQLite database: ${effectiveSqliteUrl}...`);
-  try {
-    const client = createLibsqlClient({ url: effectiveSqliteUrl });
-    const startTime = Date.now();
-    await client.execute("SELECT 1 as ping;");
-    const latencyMs = Date.now() - startTime;
-
-    console.log(`[✓] SUCCESS: Connected to local SQLite file! Ping latency: ${latencyMs} ms`);
     console.log("===============================================================================");
-    console.log("Database connectivity check PASSED (Local SQLite).");
+    console.log("Database connectivity check PASSED.");
     process.exit(0);
   } catch (err: any) {
-    console.error(`[✕] FAILED: Could not read local SQLite database: ${err.message}`);
+    const latencyMs = Date.now() - startTime;
+    console.error(`[✕] FAILED: Could not connect to ${label} (${latencyMs} ms).`);
+    console.error(`    Reason: ${err?.message || "Unknown error"}`);
     console.log("===============================================================================");
     process.exit(1);
   }
 }
 
 checkDatabase().catch((err) => {
-  console.error("Unexpected error during database check:", err.message);
+  console.error("Unexpected error during database check:", err?.message || err);
   process.exit(1);
 });

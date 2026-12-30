@@ -68,7 +68,7 @@ export default function CustomerOrdersPage() {
       case "processing":
         return (
           <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-purple-100 text-purple-800 dark:bg-purple-950/80 dark:text-purple-300 border border-purple-200 dark:border-purple-800/60 animate-pulse">
-            In Print Room
+            Processing
           </span>
         );
       case "ready_for_collection":

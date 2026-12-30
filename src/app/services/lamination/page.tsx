@@ -6,7 +6,9 @@ import { useRouter } from "next/navigation";
 import { useCart } from "@/context/CartContext";
 import { useAuth } from "@/context/AuthContext";
 import FileUpload from "@/components/FileUpload";
-import { formatINR } from "@/lib/utils";
+import MobileStickyOrderBar from "@/components/ui/MobileStickyOrderBar";
+import ServiceSpecPreview from "@/components/ui/ServiceSpecPreview";
+import { formatINR, formatServiceOptionLabel, formatCountLabel } from "@/lib/utils";
 import { createDirectServiceIntent, saveCheckoutIntent } from "@/lib/checkout";
 import {
   Layers,
@@ -42,20 +44,21 @@ export default function LaminationPage() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    let isCancelled = false;
-    const fetchPrice = async () => {
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
       setCalculating(true);
       try {
         const res = await fetch("/api/pricing/calculate", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
+          signal: controller.signal,
           body: JSON.stringify({
             serviceType: "lamination",
             payload: { laminationSize, sheets, copies },
           }),
         });
         const data = await res.json();
-        if (data.success && !isCancelled) {
+        if (data.success && !controller.signal.aborted) {
           setPriceData({
             unitPrice: data.unitPrice,
             totalPrice: data.totalPrice,
@@ -63,15 +66,17 @@ export default function LaminationPage() {
           });
         }
       } catch (err) {
-        console.error("Lamination price calculate error:", err);
+        if ((err as Error)?.name !== "AbortError") {
+          console.error("Lamination price calculate error:", err);
+        }
       } finally {
-        if (!isCancelled) setCalculating(false);
+        if (!controller.signal.aborted) setCalculating(false);
       }
-    };
+    }, 220);
 
-    fetchPrice();
     return () => {
-      isCancelled = true;
+      clearTimeout(timer);
+      controller.abort();
     };
   }, [laminationSize, sheets, copies]);
 
@@ -85,22 +90,16 @@ export default function LaminationPage() {
   };
 
   const buildServiceItem = () => {
-    const sizeName =
-      laminationSize === "id_card"
-        ? "ID Card / PVC Size Lamination"
-        : laminationSize === "a4_matte"
-        ? "A4 Premium Matte Lamination"
-        : laminationSize === "legal_glossy"
-        ? "Legal Size Lamination"
-        : laminationSize === "a3_glossy"
-        ? "A3 Heavy Duty Lamination"
-        : "A4 Thermal Glossy Lamination";
+    const sizeName = formatServiceOptionLabel(laminationSize);
 
     return {
       id: `cart_lam_${Date.now()}`,
       itemType: "lamination" as const,
       name: sizeName,
-      description: `${sheets} Sheets × ${copies} Sets (${sheets * copies} Laminations)${
+      description: `${formatCountLabel(sheets, "Sheet")} × ${formatCountLabel(
+        copies,
+        "Set"
+      )} (${formatCountLabel(sheets * copies, "Lamination")})${
         uploadedFile ? ` | File: ${uploadedFile.originalFilename}` : " | Bring document to counter"
       }`,
       quantity: copies,
@@ -144,7 +143,7 @@ export default function LaminationPage() {
   };
 
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-10">
+    <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10 pb-24 lg:pb-10 space-y-10">
       {/* Header */}
       <div className="space-y-3">
         <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-purple-100 dark:bg-purple-950/80 text-purple-800 dark:text-purple-300 text-xs font-semibold">
@@ -328,8 +327,15 @@ export default function LaminationPage() {
           </div>
         </div>
 
-        {/* Right: Price Snapshot */}
+        {/* Right: Live Preview & Price Snapshot */}
         <div className="lg:col-span-5 space-y-6">
+          <ServiceSpecPreview
+            serviceType="lamination"
+            laminationSize={laminationSize}
+            sheets={sheets}
+            copies={copies}
+          />
+
           <div className="bg-white dark:bg-slate-900 rounded-2xl border border-gray-200 dark:border-slate-800 p-6 space-y-5 shadow-sm">
             <h3 className="font-bold text-gray-900 dark:text-white border-b border-gray-100 dark:border-slate-800 pb-3 flex items-center justify-between">
               <span>Price Summary</span>
@@ -354,7 +360,7 @@ export default function LaminationPage() {
               <div className="flex justify-between">
                 <span>Total Pouches:</span>
                 <span className="font-semibold text-gray-900 dark:text-white">
-                  {sheets * copies} sheets
+                  {formatCountLabel(sheets * copies, "sheet")}
                 </span>
               </div>
             </div>
@@ -362,15 +368,32 @@ export default function LaminationPage() {
             <div className="border-t border-gray-200 dark:border-slate-800 pt-3 flex items-baseline justify-between">
               <span className="font-bold text-gray-900 dark:text-white text-base">Total Estimated Price:</span>
               <div className="text-right">
-                <span className="text-2xl font-extrabold text-purple-600 dark:text-purple-400">
-                  {calculating ? "..." : formatINR(priceData.totalPrice)}
+                <span
+                  className={`text-2xl font-extrabold text-purple-600 dark:text-purple-400 transition-opacity ${
+                    calculating ? "opacity-60" : "opacity-100"
+                  }`}
+                >
+                  {formatINR(priceData.totalPrice)}
                 </span>
-                <p className="text-[10px] text-gray-400 dark:text-slate-500">All taxes included</p>
+                <p className="text-[10px] text-gray-400 dark:text-slate-500">
+                  {calculating ? "Updating quote..." : "All taxes included"}
+                </p>
               </div>
             </div>
           </div>
         </div>
       </div>
+
+      <MobileStickyOrderBar
+        totalAmount={priceData.totalPrice}
+        calculating={calculating}
+        subtitle={`${formatCountLabel(sheets * copies, "sheet")} · ${formatServiceOptionLabel(laminationSize)}`}
+        primaryLabel="Order Now"
+        onPrimary={handleDirectOrder}
+        secondaryLabel={added ? "Added" : "Add"}
+        onSecondary={handleAddToCart}
+        secondaryActive={added}
+      />
     </div>
   );
 }

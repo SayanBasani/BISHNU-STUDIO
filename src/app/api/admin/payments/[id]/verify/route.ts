@@ -4,10 +4,11 @@ import { db } from "@/db";
 import { paymentSubmissions, orders, payments } from "@/db/schema";
 import { recordOrderEvent } from "@/lib/order-timeline";
 import { logAuditEvent } from "@/lib/audit";
-import { recordMutationIfInFallback } from "@/lib/db-sync";
-import { eq } from "drizzle-orm";
+import { TransactionDomainError, mapTransactionErrorToResponse } from "@/lib/tx";
+import { and, eq, notInArray, sql } from "drizzle-orm";
 import { z } from "zod";
 import crypto from "crypto";
+import { redactErrorForLog } from "@/lib/log-sanitizer";
 
 export const dynamic = "force-dynamic";
 
@@ -17,7 +18,7 @@ const verifySchema = z.object({
 
 export async function POST(
   req: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const auth = await getAuthSession();
@@ -25,51 +26,7 @@ export async function POST(
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const { id } = params;
-
-    // Fetch payment submission
-    const subRows = await db
-      .select()
-      .from(paymentSubmissions)
-      .where(eq(paymentSubmissions.id, id))
-      .limit(1);
-
-    if (subRows.length === 0) {
-      return NextResponse.json(
-        { error: "Payment submission not found." },
-        { status: 404 }
-      );
-    }
-
-    const submission = subRows[0];
-
-    // Fetch related order
-    const orderRows = await db
-      .select()
-      .from(orders)
-      .where(eq(orders.id, submission.orderId))
-      .limit(1);
-
-    if (orderRows.length === 0) {
-      return NextResponse.json({ error: "Order not found." }, { status: 404 });
-    }
-
-    const order = orderRows[0];
-
-    // Concurrency / state guard
-    if (submission.status === "verified") {
-      return NextResponse.json(
-        { error: "This payment submission is already marked as verified." },
-        { status: 400 }
-      );
-    }
-
-    if (submission.status === "rejected") {
-      return NextResponse.json(
-        { error: "This payment submission was already rejected. Customer must submit updated proof." },
-        { status: 400 }
-      );
-    }
+    const { id } = await params;
 
     let note = "";
     try {
@@ -80,117 +37,174 @@ export async function POST(
       }
     } catch {}
 
-    const now = Date.now();
+    const txResult = await db.transaction(async (tx) => {
+      // Lock submission row first so concurrent verifications/rejections serialize strictly
+      await tx.execute(
+        sql`SELECT id FROM payment_submissions WHERE id = ${id} FOR UPDATE`
+      );
 
-    const submissionUpdates = {
-      status: "verified" as const,
-      verifiedByAdminId: auth.user.id,
-      verifiedAt: now,
-      verificationNote: note || "Verified by shop administrator against bank statement",
-      updatedAt: now,
-    };
+      const subRows = await tx
+        .select()
+        .from(paymentSubmissions)
+        .where(eq(paymentSubmissions.id, id))
+        .limit(1);
 
-    // 1. Update payment submission to verified
-    await db
-      .update(paymentSubmissions)
-      .set(submissionUpdates)
-      .where(eq(paymentSubmissions.id, id));
+      if (subRows.length === 0) {
+        throw new TransactionDomainError(404, "Payment submission not found.");
+      }
 
-    await recordMutationIfInFallback(db, {
-      entityType: "payment_submissions",
-      entityId: id,
-      operation: "UPDATE",
-      payload: submissionUpdates,
-    });
+      const submission = subRows[0];
 
-    // 2. Update order payment status to paid
-    // If order was pending OR cancelled (Case K post-cancellation claim verified), confirm it!
-    const isCancelledReopening = order.orderStatus === "cancelled";
-    const newOrderStatus =
-      order.orderStatus === "pending" || isCancelledReopening
-        ? "confirmed"
-        : order.orderStatus;
+      // Concurrency / state guard
+      if (submission.status === "verified") {
+        throw new TransactionDomainError(
+          400,
+          "This payment submission is already marked as verified."
+        );
+      }
 
-    const orderUpdates = {
-      paymentStatus: "paid" as const,
-      orderStatus: newOrderStatus as any,
-      updatedAt: now,
-    };
+      if (submission.status === "rejected") {
+        throw new TransactionDomainError(
+          400,
+          "This payment submission was already rejected. Customer must submit updated proof."
+        );
+      }
 
-    await db
-      .update(orders)
-      .set(orderUpdates)
-      .where(eq(orders.id, order.id));
+      // Lock related order
+      await tx.execute(
+        sql`SELECT id FROM orders WHERE id = ${submission.orderId} FOR UPDATE`
+      );
 
-    await recordMutationIfInFallback(db, {
-      entityType: "orders",
-      entityId: order.id,
-      operation: "UPDATE",
-      payload: orderUpdates,
-    });
+      const orderRows = await tx
+        .select()
+        .from(orders)
+        .where(eq(orders.id, submission.orderId))
+        .limit(1);
 
-    // 3. Record in master payments table if not already present
-    const existingPay = await db
-      .select()
-      .from(payments)
-      .where(eq(payments.transactionReference, submission.transactionId))
-      .limit(1);
+      if (orderRows.length === 0) {
+        throw new TransactionDomainError(404, "Order not found.");
+      }
 
-    if (existingPay.length === 0) {
-      const payId = `pay_${crypto.randomUUID()}`;
-      const payData = {
-        id: payId,
-        orderId: order.id,
-        paymentProvider: "upi" as const,
-        transactionReference: submission.transactionId,
-        amount: submission.amount,
-        amountVerified: submission.amount,
-        currency: "INR",
-        status: "successful" as const,
-        receivingAccountId: submission.receivingAccountId || null,
-        receivingUpiIdSnapshot: submission.receivingUpiIdSnapshot || submission.upiIdUsed,
-        receivingAccountNameSnapshot: submission.receivingAccountNameSnapshot || null,
+      const order = orderRows[0];
+      const now = Date.now();
+
+      const submissionUpdates = {
+        status: "verified" as const,
         verifiedByAdminId: auth.user.id,
         verifiedAt: now,
-        paymentMetadataJson: JSON.stringify({
-          submissionId: id,
+        verificationNote:
+          note || "Verified by shop administrator against bank statement",
+        updatedAt: now,
+      };
+
+      // 1. Atomically claim payment submission
+      const claimedSubs = await tx
+        .update(paymentSubmissions)
+        .set(submissionUpdates)
+        .where(
+          and(
+            eq(paymentSubmissions.id, id),
+            notInArray(paymentSubmissions.status, ["verified", "rejected"])
+          )
+        )
+        .returning({ id: paymentSubmissions.id });
+
+      if (claimedSubs.length === 0) {
+        throw new TransactionDomainError(
+          400,
+          "This payment submission was already processed concurrently."
+        );
+      }
+
+      // 2. Update order payment status to paid
+      // If order was pending OR cancelled (Case K post-cancellation claim verified), confirm it!
+      const isCancelledReopening = order.orderStatus === "cancelled";
+      const newOrderStatus =
+        order.orderStatus === "pending" || isCancelledReopening
+          ? "confirmed"
+          : order.orderStatus;
+
+      const orderUpdates = {
+        paymentStatus: "paid" as const,
+        orderStatus: newOrderStatus as any,
+        updatedAt: now,
+      };
+
+      await tx
+        .update(orders)
+        .set(orderUpdates)
+        .where(eq(orders.id, order.id));
+
+      // 3. Record in master payments table if not already present
+      const existingPay = await tx
+        .select()
+        .from(payments)
+        .where(eq(payments.transactionReference, submission.transactionId))
+        .limit(1);
+
+      if (existingPay.length === 0) {
+        const payId = `pay_${crypto.randomUUID()}`;
+        const payData = {
+          id: payId,
+          orderId: order.id,
+          paymentProvider: "upi" as const,
+          transactionReference: submission.transactionId,
+          amount: submission.amount,
+          amountVerified: submission.amount,
+          currency: "INR",
+          status: "successful" as const,
           receivingAccountId: submission.receivingAccountId || null,
-          receivingUpiIdSnapshot: submission.receivingUpiIdSnapshot || submission.upiIdUsed,
-          receivingAccountNameSnapshot: submission.receivingAccountNameSnapshot || null,
+          receivingUpiIdSnapshot:
+            submission.receivingUpiIdSnapshot || submission.upiIdUsed,
+          receivingAccountNameSnapshot:
+            submission.receivingAccountNameSnapshot || null,
           verifiedByAdminId: auth.user.id,
           verifiedAt: now,
-          verificationNote: note,
-          isCancelledReopening,
-        }),
-        createdAt: now,
-      };
-      await db.insert(payments).values(payData);
-      await recordMutationIfInFallback(db, {
-        entityType: "payments",
-        entityId: payId,
-        operation: "INSERT",
-        payload: payData,
-      });
-    }
+          paymentMetadataJson: JSON.stringify({
+            submissionId: id,
+            receivingAccountId: submission.receivingAccountId || null,
+            receivingUpiIdSnapshot:
+              submission.receivingUpiIdSnapshot || submission.upiIdUsed,
+            receivingAccountNameSnapshot:
+              submission.receivingAccountNameSnapshot || null,
+            verifiedByAdminId: auth.user.id,
+            verifiedAt: now,
+            verificationNote: note,
+            isCancelledReopening,
+          }),
+          createdAt: now,
+        };
+        await tx.insert(payments).values(payData);
+      }
 
-    // 4. Record order timeline history
-    await recordOrderEvent({
-      orderId: order.id,
-      previousStatus: order.orderStatus,
-      newStatus: newOrderStatus,
-      previousPaymentStatus: order.paymentStatus,
-      newPaymentStatus: "paid",
-      changedByUserId: auth.user.id,
-      actorRole: "admin",
-      customerMessage: isCancelledReopening
-        ? `Payment verified by shop administrator (UTR: ${submission.transactionId}). Cancelled order reopened and confirmed!`
-        : `Payment of ₹${submission.amount.toFixed(
-            2
-          )} verified by shop owner (UTR: ${submission.transactionId}). Order confirmed!`,
-      internalNote: isCancelledReopening
-        ? `POST-CANCELLATION RECOVERY: Verified by admin ${auth.user.fullName}. Cancelled order reopened as Confirmed. Note: ${note}`.trim()
-        : `Payment verified by admin ${auth.user.fullName}. Note: ${note}`.trim(),
+      // 4. Record order timeline history atomically inside tx
+      await recordOrderEvent({
+        orderId: order.id,
+        previousStatus: order.orderStatus,
+        newStatus: newOrderStatus,
+        previousPaymentStatus: order.paymentStatus,
+        newPaymentStatus: "paid",
+        changedByUserId: auth.user.id,
+        actorRole: "admin",
+        customerMessage: isCancelledReopening
+          ? `Payment verified by shop administrator (UTR: ${submission.transactionId}). Cancelled order reopened and confirmed!`
+          : `Payment of ₹${submission.amount.toFixed(
+              2
+            )} verified by shop owner (UTR: ${submission.transactionId}). Order confirmed!`,
+        internalNote: isCancelledReopening
+          ? `POST-CANCELLATION RECOVERY: Verified by admin ${auth.user.fullName}. Cancelled order reopened as Confirmed. Note: ${note}`.trim()
+          : `Payment verified by admin ${auth.user.fullName}. Note: ${note}`.trim(),
+        dbClient: tx,
+      });
+
+      return {
+        order,
+        submission,
+        isCancelledReopening,
+      };
     });
+
+    const { order, submission, isCancelledReopening } = txResult;
 
     // 5. Audit Log
     await logAuditEvent({
@@ -224,7 +238,7 @@ export async function POST(
         deduplicationKey: `notif_payment_verified_${id}`,
       });
     } catch (notifErr) {
-      console.error("Failed to dispatch payment verification notification:", notifErr);
+      console.error("Failed to dispatch payment verification notification:", redactErrorForLog(notifErr));
     }
 
     return NextResponse.json({
@@ -234,7 +248,12 @@ export async function POST(
         : "Payment successfully verified and order confirmed.",
     });
   } catch (error: any) {
-    console.error("Verify payment error:", error);
+    const mapped = mapTransactionErrorToResponse(
+      error,
+      "Failed to verify payment."
+    );
+    if (mapped) return mapped;
+    console.error("Verify payment error:", redactErrorForLog(error));
     return NextResponse.json(
       { error: "Failed to verify payment." },
       { status: 500 }

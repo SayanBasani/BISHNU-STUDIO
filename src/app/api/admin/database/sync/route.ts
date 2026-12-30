@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { getAuthSession } from "@/lib/auth";
 import { runSynchronizationToPrimary } from "@/lib/db-sync";
 import { logAuditEvent } from "@/lib/audit";
+import { getClientIp } from "@/lib/rate-limit";
+import { safeApiError } from "@/lib/errors";
 
 export const dynamic = "force-dynamic";
 
@@ -35,7 +37,7 @@ export async function POST(req: NextRequest) {
         failuresCount: summary.failuresCount,
         status: summary.status,
       },
-      ipAddress: req.headers.get("x-forwarded-for") || undefined,
+      ipAddress: getClientIp(req),
     });
 
     return NextResponse.json({
@@ -43,10 +45,8 @@ export async function POST(req: NextRequest) {
       summary,
     });
   } catch (error: any) {
-    console.error("[Database Sync API] Synchronization error:", error);
-    return NextResponse.json(
-      { error: error.message || "Failed to execute database synchronization." },
-      { status: 500 }
-    );
+    return safeApiError(error, "Failed to execute database synchronization.", {
+      context: "Database Sync API",
+    });
   }
 }

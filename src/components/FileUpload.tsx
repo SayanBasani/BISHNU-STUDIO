@@ -9,6 +9,7 @@ import {
   FileText,
   Image as ImageIcon,
   Loader2,
+  ShieldCheck,
 } from "lucide-react";
 
 interface UploadedFile {
@@ -224,6 +225,13 @@ export default function FileUpload({
           <span>{error}</span>
         </div>
       )}
+
+      <div className="flex items-center gap-2 text-[11px] text-slate-600 dark:text-slate-400 bg-slate-50 dark:bg-slate-900/60 border border-slate-200/80 dark:border-slate-800 rounded-lg px-3 py-1.5">
+        <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+        <span>
+          Privacy guarantee: Uploaded print source documents auto-delete after their 30-day retention window once fulfilled.
+        </span>
+      </div>
     </div>
   );
 }

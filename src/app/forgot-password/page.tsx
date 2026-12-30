@@ -81,9 +81,9 @@ export default function ForgotPasswordPage() {
           <div className="w-12 h-12 rounded-xl bg-blue-600 text-white flex items-center justify-center mx-auto shadow-md">
             <Printer className="w-7 h-7" />
           </div>
-          <h2 className="text-2xl font-extrabold text-gray-900 dark:text-white tracking-tight">
+          <h1 className="text-2xl font-extrabold text-gray-900 dark:text-white tracking-tight">
             Reset Account Password
-          </h2>
+          </h1>
           <p className="text-xs text-gray-500 dark:text-gray-400">
             {step === "request"
               ? "Enter your registered email to receive a 6-digit verification code"
@@ -94,12 +94,18 @@ export default function ForgotPasswordPage() {
         {step === "request" ? (
           <form onSubmit={handleRequestOtp} className="space-y-4">
             <div>
-              <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
+              <label
+                htmlFor="forgot-email"
+                className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1"
+              >
                 Account Email Address
               </label>
               <input
+                id="forgot-email"
+                name="email"
                 type="email"
                 required
+                autoComplete="email"
                 placeholder="e.g. rahul@example.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
@@ -137,12 +143,18 @@ export default function ForgotPasswordPage() {
             )}
 
             <div>
-              <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
+              <label
+                htmlFor="forgot-otp-code"
+                className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1"
+              >
                 6-Digit Verification Code
               </label>
               <input
+                id="forgot-otp-code"
+                name="code"
                 type="text"
                 required
+                autoComplete="one-time-code"
                 maxLength={6}
                 placeholder="123456"
                 value={code}
@@ -152,10 +164,15 @@ export default function ForgotPasswordPage() {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
+              <label
+                htmlFor="forgot-new-password"
+                className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1"
+              >
                 New Password (min 6 characters)
               </label>
               <PasswordInput
+                id="forgot-new-password"
+                name="newPassword"
                 required
                 minLength={6}
                 placeholder="••••••••"

@@ -1,9 +1,10 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { fetchPublicShopSettings } from "@/lib/public-settings";
+import { useShopSettings } from "@/context/ShopSettingsContext";
+import { formatLandmark } from "@/lib/utils";
 import {
   Printer,
   Shield,
@@ -14,64 +15,10 @@ import {
   Lock,
 } from "lucide-react";
 
-interface ShopInfo {
-  shopName: string;
-  building: string;
-  street: string;
-  landmark?: string | null;
-  city: string;
-  state: string;
-  pinCode: string;
-  contactPhone: string;
-  contactEmail: string;
-  openingHours: string;
-}
-
-let cachedFooterShop: ShopInfo | null = null;
-
 export default function Footer() {
   const pathname = usePathname();
-  const [shop, setShop] = useState<ShopInfo>(
-    () =>
-      cachedFooterShop || {
-        shopName: "Bishnu Studio",
-        building: "12/B Station Road",
-        street: "Main Market, Near Railway Crossing",
-        landmark: "Opposite Town Post Office",
-        city: "Barasat",
-        state: "West Bengal",
-        pinCode: "700001",
-        contactPhone: "+91 98765 43210",
-        contactEmail: "support@bishnustudio.com",
-        openingHours: "Mon – Sat: 9:00 AM – 9:00 PM | Sun: 10:00 AM – 6:00 PM",
-      }
-  );
-
-  useEffect(() => {
-    if (cachedFooterShop) {
-      setShop(cachedFooterShop);
-      return;
-    }
-
-    fetchPublicShopSettings().then((payload) => {
-      if (payload) {
-        const loaded: ShopInfo = {
-          shopName: payload.shopName || "Bishnu Studio",
-          building: payload.building || "12/B Station Road",
-          street: payload.street || "Main Market",
-          landmark: payload.landmark,
-          city: payload.cityTown || payload.city || "Barasat",
-          state: payload.state || "West Bengal",
-          pinCode: payload.pinCode || "700001",
-          contactPhone: payload.contactPhone || "+91 98765 43210",
-          contactEmail: payload.contactEmail || "support@bishnustudio.com",
-          openingHours: payload.openingHours || "Mon – Sat: 9:00 AM – 9:00 PM",
-        };
-        cachedFooterShop = loaded;
-        setShop(loaded);
-      }
-    });
-  }, []);
+  const { shop } = useShopSettings();
+  const formattedLandmark = formatLandmark(shop.landmark);
 
   // Do not render customer footer on administrative console routes
   if (pathname?.startsWith("/admin")) {
@@ -209,9 +156,9 @@ export default function Footer() {
               <MapPin className="w-4 h-4 text-blue-400 shrink-0 mt-0.5" />
               <span>
                 {shop.building}, {shop.street}
-                {shop.landmark ? `, Near ${shop.landmark}` : ""}
+                {formattedLandmark ? `, ${formattedLandmark}` : ""}
                 <br />
-                {shop.city}, {shop.state} - {shop.pinCode}
+                {shop.cityTown}, {shop.state} - {shop.pinCode}
               </span>
             </div>
             <div className="flex items-center gap-2.5 text-sm text-gray-400">

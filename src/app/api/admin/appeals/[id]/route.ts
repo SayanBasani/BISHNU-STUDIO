@@ -5,6 +5,7 @@ import { accountAppeals } from "@/db/schema";
 import { logAuditEvent } from "@/lib/audit";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
+import { safeApiError } from "@/lib/errors";
 
 const decisionSchema = z.object({
   action: z.enum(["approve", "reject"]),
@@ -13,7 +14,7 @@ const decisionSchema = z.object({
 
 export async function POST(
   req: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const auth = await getAuthSession();
@@ -21,12 +22,12 @@ export async function POST(
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const { id } = params;
+    const { id } = await params;
     const body = await req.json().catch(() => ({}));
     const validation = decisionSchema.safeParse(body);
     if (!validation.success) {
       return NextResponse.json(
-        { error: validation.error.errors[0].message },
+        { error: validation.error.issues[0].message },
         { status: 400 }
       );
     }
@@ -106,10 +107,8 @@ export async function POST(
       });
     }
   } catch (error: any) {
-    console.error("Appeal review error:", error);
-    return NextResponse.json(
-      { error: error?.message || "Failed to process appeal decision." },
-      { status: 500 }
-    );
+    return safeApiError(error, "Failed to process appeal decision.", {
+      context: "Appeal Review",
+    });
   }
 }

@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
-import { formatINR, formatDate } from "@/lib/utils";
+import { formatINR, formatDate, formatServiceOptionLabel, formatCountLabel } from "@/lib/utils";
 import {
   Layers,
   Download,
@@ -63,7 +63,11 @@ export default function LaminationQueuePage() {
       item.customerPhone?.includes(search);
 
     const config = item.configuration || {};
-    const sheetMatch = sheetFilter === "all" || config.sheetSize === sheetFilter;
+    const sizeVal = (config.sheetSize || config.laminationSize || "").toLowerCase();
+    const sheetMatch =
+      sheetFilter === "all" ||
+      sizeVal === sheetFilter ||
+      sizeVal.startsWith(`${sheetFilter}_`);
 
     return refMatch && sheetMatch;
   });
@@ -176,8 +180,8 @@ export default function LaminationQueuePage() {
                       </td>
 
                       <td className="py-3.5 px-4">
-                        <span className="px-2.5 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300">
-                          {config.sheetSize || "A4"}
+                        <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 whitespace-nowrap">
+                          {formatServiceOptionLabel(config.laminationSize || config.sheetSize || "a4_glossy")}
                         </span>
                       </td>
 
@@ -185,8 +189,8 @@ export default function LaminationQueuePage() {
                         {config.thicknessMicron || "125"} micron
                       </td>
 
-                      <td className="py-3.5 px-4 font-mono font-extrabold text-sm text-slate-900 dark:text-white">
-                        {item.quantity} {item.quantity === 1 ? "sheet" : "sheets"}
+                      <td className="py-3.5 px-4 font-mono font-extrabold text-sm text-slate-900 dark:text-white whitespace-nowrap">
+                        {formatCountLabel(item.quantity, "sheet")}
                       </td>
 
                       <td className="py-3.5 px-4">

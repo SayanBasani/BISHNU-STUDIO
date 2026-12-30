@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAuthSession } from "@/lib/auth";
+import { redactErrorForLog } from "@/lib/log-sanitizer";
 import { db } from "@/db";
 import { paymentSubmissions, orders, users } from "@/db/schema";
 import { getAllUpiAccounts } from "@/lib/settings";
@@ -176,7 +177,7 @@ export async function GET(req: NextRequest) {
       },
     });
   } catch (error: any) {
-    console.error("Export reconciliation CSV error:", error);
+    console.error("Export reconciliation CSV error:", redactErrorForLog(error));
     return NextResponse.json(
       { error: "Failed to export reconciliation data." },
       { status: 500 }

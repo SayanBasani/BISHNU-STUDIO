@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAuthSession, blockCustomer } from "@/lib/auth";
 import { logAuditEvent } from "@/lib/audit";
+import { getClientIp } from "@/lib/rate-limit";
 import { z } from "zod";
+import { safeApiError } from "@/lib/errors";
 
 const blockSchema = z.object({
   reason: z.string().min(3, "Reason must be at least 3 characters"),
@@ -10,7 +12,7 @@ const blockSchema = z.object({
 
 export async function POST(
   req: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const auth = await getAuthSession();
@@ -18,7 +20,7 @@ export async function POST(
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const { id } = params;
+    const { id } = await params;
     if (id === auth.user.id) {
       return NextResponse.json(
         { error: "You cannot block your own administrative account." },
@@ -30,7 +32,7 @@ export async function POST(
     const validation = blockSchema.safeParse(body);
     if (!validation.success) {
       return NextResponse.json(
-        { error: validation.error.errors[0].message },
+        { error: validation.error.issues[0].message },
         { status: 400 }
       );
     }
@@ -44,7 +46,7 @@ export async function POST(
       category,
     });
 
-    const ip = req.headers.get("x-forwarded-for") || "127.0.0.1";
+    const ip = getClientIp(req);
     await logAuditEvent({
       userId: auth.user.id,
       action: "block_customer",
@@ -77,10 +79,12 @@ export async function POST(
       message: "Customer account successfully blocked and all active sessions terminated.",
     });
   } catch (error: any) {
-    console.error("Block customer error:", error);
-    return NextResponse.json(
-      { error: error?.message || "Failed to block customer." },
-      { status: 500 }
-    );
+    return safeApiError(error, "Failed to block customer.", {
+      context: "Block Customer",
+      allowMessagePatterns: [
+        /^Customer not found$/i,
+        /^Admin accounts cannot be blocked$/i,
+      ],
+    });
   }
 }

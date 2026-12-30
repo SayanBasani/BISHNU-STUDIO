@@ -6,6 +6,7 @@ import { recordOrderEvent } from "@/lib/order-timeline";
 import { logAuditEvent } from "@/lib/audit";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
+import { redactErrorForLog } from "@/lib/log-sanitizer";
 
 export const dynamic = "force-dynamic";
 
@@ -16,7 +17,7 @@ const rejectSchema = z.object({
 
 export async function POST(
   req: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const auth = await getAuthSession();
@@ -24,7 +25,7 @@ export async function POST(
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const { id } = params;
+    const { id } = await params;
 
     const subRows = await db
       .select()
@@ -72,7 +73,7 @@ export async function POST(
     const validation = rejectSchema.safeParse(body);
     if (!validation.success) {
       return NextResponse.json(
-        { error: validation.error.errors[0].message },
+        { error: validation.error.issues[0].message },
         { status: 400 }
       );
     }
@@ -148,7 +149,7 @@ export async function POST(
         deduplicationKey: `notif_payment_rejected_${id}`,
       });
     } catch (notifErr) {
-      console.error("Failed to dispatch payment rejection notification:", notifErr);
+      console.error("Failed to dispatch payment rejection notification:", redactErrorForLog(notifErr));
     }
 
     return NextResponse.json({
@@ -156,7 +157,7 @@ export async function POST(
       message: "Payment submission rejected. Customer can resubmit proof.",
     });
   } catch (error: any) {
-    console.error("Reject payment error:", error);
+    console.error("Reject payment error:", redactErrorForLog(error));
     return NextResponse.json(
       { error: "Failed to reject payment." },
       { status: 500 }

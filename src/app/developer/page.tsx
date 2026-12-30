@@ -2,6 +2,7 @@ import React from "react";
 import Link from "next/link";
 import { Metadata } from "next";
 import { getDeveloperProfile } from "@/lib/settings";
+import { getPublicShopSettingsSSR } from "@/lib/business";
 import {
   Code2,
   Terminal,
@@ -23,14 +24,46 @@ import {
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: "Developer Credits & Engineering Profile | Bishnu Studio",
-  description:
-    "Engineering credits, software architecture, and developer profile for the Bishnu Studio digital platform.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { settings } = await getPublicShopSettingsSSR();
+  const brand = settings.shopName || "Bishnu Studio";
+  return {
+    title: `Developer Credits & Engineering Profile | ${brand}`,
+    description: `Engineering credits, software architecture, and developer profile for the ${brand} digital platform.`,
+  };
+}
+
+function getSafeExternalProfileUrl(url?: string | null): string | null {
+  if (!url || typeof url !== "string") return null;
+  const trimmed = url.trim();
+  if (!trimmed) return null;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return null;
+    const host = parsed.hostname.toLowerCase();
+    // Hide obvious placeholder / root-only social URLs
+    if (host === "example.com" || host.endsWith(".example.com")) return null;
+    if ((host === "github.com" || host === "www.github.com") && parsed.pathname.replace(/\//g, "") === "") {
+      return null;
+    }
+    if ((host === "linkedin.com" || host === "www.linkedin.com") && parsed.pathname.replace(/\//g, "") === "") {
+      return null;
+    }
+    return parsed.toString();
+  } catch {
+    return null;
+  }
+}
 
 export default async function DeveloperCreditsPage() {
-  const profile = await getDeveloperProfile();
+  const [profile, { settings: shop }] = await Promise.all([
+    getDeveloperProfile(),
+    getPublicShopSettingsSSR(),
+  ]);
+  const brand = shop.shopName || "Bishnu Studio";
+  const safePortfolioUrl = getSafeExternalProfileUrl(profile.portfolioUrl);
+  const safeGithubUrl = getSafeExternalProfileUrl(profile.githubUrl);
+  const safeLinkedinUrl = getSafeExternalProfileUrl(profile.linkedinUrl);
 
   if (!profile.isPublished) {
     return (
@@ -67,7 +100,7 @@ export default async function DeveloperCreditsPage() {
             className="inline-flex items-center gap-2 text-sm font-medium text-slate-500 hover:text-blue-600 dark:text-slate-400 dark:hover:text-blue-400 transition"
           >
             <ArrowLeft className="w-4 h-4" />
-            Back to Bishnu Studio
+            Back to {brand}
           </Link>
         </div>
 
@@ -126,9 +159,9 @@ export default async function DeveloperCreditsPage() {
 
               {/* Action Links */}
               <div className="flex flex-wrap items-center justify-center sm:justify-start gap-3 mt-6">
-                {profile.portfolioUrl && (
+                {safePortfolioUrl && (
                   <a
-                    href={profile.portfolioUrl}
+                    href={safePortfolioUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-semibold transition"
@@ -139,9 +172,9 @@ export default async function DeveloperCreditsPage() {
                   </a>
                 )}
 
-                {profile.githubUrl && (
+                {safeGithubUrl && (
                   <a
-                    href={profile.githubUrl}
+                    href={safeGithubUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-semibold transition"
@@ -152,9 +185,9 @@ export default async function DeveloperCreditsPage() {
                   </a>
                 )}
 
-                {profile.linkedinUrl && (
+                {safeLinkedinUrl && (
                   <a
-                    href={profile.linkedinUrl}
+                    href={safeLinkedinUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-semibold transition"
@@ -219,7 +252,7 @@ export default async function DeveloperCreditsPage() {
             <div className="mt-6 pt-6 border-t border-slate-100 dark:border-slate-800/80 space-y-2.5">
               <div className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-400">
                 <ShieldCheck className="w-4 h-4 text-emerald-500 shrink-0" />
-                <span>Zero-loss SQLite & Drizzle schema with immutable audit logs</span>
+                <span>Transactional PostgreSQL & Drizzle schema with immutable audit logs</span>
               </div>
               <div className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-400">
                 <Server className="w-4 h-4 text-blue-500 shrink-0" />
@@ -243,7 +276,7 @@ export default async function DeveloperCreditsPage() {
               </h2>
             </div>
             <p className="text-sm text-slate-600 dark:text-slate-400 mb-4">
-              Modern full-stack technologies employed across the Bishnu Studio digital platform:
+              Modern full-stack technologies employed across the {brand} digital platform:
             </p>
 
             <div className="flex flex-wrap gap-2">
@@ -266,7 +299,7 @@ export default async function DeveloperCreditsPage() {
         {/* Footer Note */}
         <div className="text-center py-4">
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            &copy; {new Date().getFullYear()} Bishnu Studio. All rights reserved. Platform engineered for reliability and high performance.
+            &copy; {new Date().getFullYear()} {brand}. All rights reserved. Platform engineered for reliability and high performance.
           </p>
         </div>
       </div>

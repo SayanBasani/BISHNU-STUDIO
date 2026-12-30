@@ -6,6 +6,7 @@ import {
   validateSession,
   invalidateAllUserSessions,
   hashPassword,
+  hashToken,
 } from "../src/lib/auth";
 import { db } from "../src/db";
 import { users, sessions } from "../src/db/schema";
@@ -109,22 +110,32 @@ describe("Admin Environment Credentials & Credential Fingerprint Session Invalid
       userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0) Mobile/15E148",
     });
 
-    // Check sessions in DB
-    const adminSessRows = await db
+    // Check sessions in DB — stored strictly as SHA-256 hash (never raw token)
+    const rawAdminMatches = await db
       .select()
       .from(sessions)
       .where(eq(sessions.sessionToken, adminSession.sessionToken))
       .limit(1);
+    expect(rawAdminMatches).toHaveLength(0);
+
+    const adminSessRows = await db
+      .select()
+      .from(sessions)
+      .where(eq(sessions.sessionToken, hashToken(adminSession.sessionToken)))
+      .limit(1);
     expect(adminSessRows.length).toBe(1);
+    expect(adminSessRows[0].sessionToken).toBe(hashToken(adminSession.sessionToken));
+    expect(adminSessRows[0].sessionToken).not.toBe(adminSession.sessionToken);
     expect(adminSessRows[0].credentialVersion).toBe(currentFingerprint);
     expect(adminSessRows[0].ipAddress).toBe("192.168.1.100");
 
     const custSessRows = await db
       .select()
       .from(sessions)
-      .where(eq(sessions.sessionToken, custSession.sessionToken))
+      .where(eq(sessions.sessionToken, hashToken(custSession.sessionToken)))
       .limit(1);
     expect(custSessRows.length).toBe(1);
+    expect(custSessRows[0].sessionToken).toBe(hashToken(custSession.sessionToken));
     expect(custSessRows[0].credentialVersion).toBeNull();
     expect(custSessRows[0].ipAddress).toBe("192.168.1.200");
 
@@ -176,7 +187,7 @@ describe("Admin Environment Credentials & Credential Fingerprint Session Invalid
     const purged1 = await db
       .select()
       .from(sessions)
-      .where(eq(sessions.sessionToken, adminSession1.sessionToken));
+      .where(eq(sessions.sessionToken, hashToken(adminSession1.sessionToken)));
     expect(purged1.length).toBe(0);
 
     // 4. CRITICAL: Customer session must remain completely valid and uninterrupted!
@@ -193,5 +204,30 @@ describe("Admin Environment Credentials & Credential Fingerprint Session Invalid
     const validNewAdmin = await validateSession(newAdminSession.sessionToken);
     expect(validNewAdmin).not.toBeNull();
     expect(validNewAdmin?.user.id).toBe(adminUserId);
+  });
+
+  it("should fail closed in production when SESSION_SECRET is missing or shorter than 32 characters", () => {
+    const origNodeEnv = process.env.NODE_ENV;
+    const origSessionSecret = process.env.SESSION_SECRET;
+    (process.env as any).NODE_ENV = "production";
+
+    try {
+      delete process.env.SESSION_SECRET;
+      expect(() => getAdminCredentialFingerprint()).toThrow(/SESSION_SECRET/i);
+
+      process.env.SESSION_SECRET = "too-short-secret";
+      expect(() => getAdminCredentialFingerprint()).toThrow(/at least 32 characters/i);
+
+      process.env.SESSION_SECRET = "a".repeat(32);
+      const fingerprint = getAdminCredentialFingerprint();
+      expect(fingerprint).toHaveLength(64);
+    } finally {
+      (process.env as any).NODE_ENV = origNodeEnv;
+      if (origSessionSecret !== undefined) {
+        process.env.SESSION_SECRET = origSessionSecret;
+      } else {
+        delete process.env.SESSION_SECRET;
+      }
+    }
   });
 });

@@ -1,5 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAuthSession } from "@/lib/auth";
+import { db } from "@/db";
+import { shopUpiAccounts } from "@/db/schema";
+import { eq } from "drizzle-orm";
 import {
   updateShopSettings,
   isValidUpiId,
@@ -30,7 +33,7 @@ export async function PUT(req: NextRequest) {
     const validation = paymentSettingsSchema.safeParse(body);
     if (!validation.success) {
       return NextResponse.json(
-        { error: validation.error.errors[0].message },
+        { error: validation.error.issues[0].message },
         { status: 400 }
       );
     }
@@ -62,7 +65,8 @@ export async function PUT(req: NextRequest) {
     const cleanUpiId = upiId.trim().toLowerCase();
     const currentActive = await getActiveUpiAccount();
 
-    // If active receiving account UPI ID has changed, track history via switchActiveUpiAccount
+    // If active receiving account UPI ID has changed, track history via switchActiveUpiAccount;
+    // otherwise keep the active shopUpiAccounts record synchronized with shopSettings.
     if (currentActive.upiId !== cleanUpiId) {
       await switchActiveUpiAccount({
         upiId: cleanUpiId,
@@ -74,6 +78,17 @@ export async function PUT(req: NextRequest) {
         internalNotes: "Updated via Store Settings > UPI Payments",
         adminUserId: auth.user.id,
       });
+    } else if (currentActive.id) {
+      await db
+        .update(shopUpiAccounts)
+        .set({
+          merchantName: merchantName.trim(),
+          qrMode,
+          uploadedQrImageUrl: uploadedQrImageUrl?.trim() || null,
+          paymentInstructions: paymentInstructions?.trim() || null,
+          updatedAt: Date.now(),
+        })
+        .where(eq(shopUpiAccounts.id, currentActive.id));
     }
 
     const updated = await updateShopSettings(

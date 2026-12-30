@@ -1,9 +1,20 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAuthSession } from "@/lib/auth";
 import { validateFileBuffer, saveFileToStorage, deleteFileFromStorage, FileCategory } from "@/lib/storage";
-import { checkRateLimit } from "@/lib/rate-limit";
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import { db } from "@/db";
 import { orderFiles } from "@/db/schema";
+import { z } from "zod";
+import { safeApiError } from "@/lib/errors";
+
+const fileCategorySchema = z.enum([
+  "pvc_document",
+  "general_document",
+  "photo",
+  "product_image",
+  "payment_proof",
+  "profile_picture",
+]);
 
 export async function POST(req: NextRequest) {
   try {
@@ -15,7 +26,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const ip = req.headers.get("x-forwarded-for") || "127.0.0.1";
+    const ip = getClientIp(req);
     const rateCheck = checkRateLimit(ip, "upload", { limit: 20, windowMs: 60 * 1000 });
     if (!rateCheck.allowed) {
       return NextResponse.json(
@@ -26,7 +37,40 @@ export async function POST(req: NextRequest) {
 
     const formData = await req.formData();
     const file = formData.get("file") as File | null;
-    const category = (formData.get("category") as FileCategory) || "general_document";
+    const rawCategory = formData.get("category");
+    const parsedCategory = fileCategorySchema.safeParse(
+      typeof rawCategory === "string" && rawCategory.trim().length > 0
+        ? rawCategory.trim()
+        : "general_document"
+    );
+
+    if (!parsedCategory.success) {
+      return NextResponse.json(
+        { error: "Invalid file category specified." },
+        { status: 400 }
+      );
+    }
+
+    const category: FileCategory = parsedCategory.data;
+
+    // Prevent customers from abusing public unauthenticated download categories
+    if (
+      category === "product_image" &&
+      auth.user.role !== "admin" &&
+      auth.user.role !== "staff"
+    ) {
+      return NextResponse.json(
+        { error: "Forbidden. Only administrators can upload public catalog images." },
+        { status: 403 }
+      );
+    }
+
+    if (category === "profile_picture") {
+      return NextResponse.json(
+        { error: "Forbidden. Upload profile pictures through /api/account/avatar." },
+        { status: 403 }
+      );
+    }
 
     if (!file) {
       return NextResponse.json(
@@ -95,13 +139,10 @@ export async function POST(req: NextRequest) {
       },
     });
   } catch (error: any) {
-    console.error("File upload failed:", error);
-    const errorMessage = error?.message?.startsWith("CRITICAL_STORAGE_ERROR")
-      ? error.message
-      : "File upload failed. Please verify the document and try again.";
-    return NextResponse.json(
-      { error: errorMessage },
-      { status: 500 }
+    return safeApiError(
+      error,
+      "File upload failed. Please verify the document and try again.",
+      { context: "File Upload" }
     );
   }
 }

@@ -5,6 +5,7 @@ import { productReviews, users, orders, orderItems, products } from "@/db/schema
 import { eq, and, desc, asc, sql } from "drizzle-orm";
 import crypto from "crypto";
 import { z } from "zod";
+import { safeApiError } from "@/lib/errors";
 
 export const dynamic = "force-dynamic";
 
@@ -17,10 +18,10 @@ const submitReviewSchema = z.object({
 
 export async function GET(
   req: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const { id: productId } = params;
+    const { id: productId } = await params;
     const { searchParams } = new URL(req.url);
 
     const page = Math.max(1, parseInt(searchParams.get("page") || "1", 10));
@@ -208,7 +209,7 @@ export async function GET(
 
 export async function POST(
   req: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const auth = await getAuthSession();
@@ -226,7 +227,7 @@ export async function POST(
       );
     }
 
-    const { id: productId } = params;
+    const { id: productId } = await params;
 
     // Verify product exists
     const prodRows = await db
@@ -243,7 +244,7 @@ export async function POST(
     const validation = submitReviewSchema.safeParse(body);
     if (!validation.success) {
       return NextResponse.json(
-        { error: validation.error.errors[0].message },
+        { error: validation.error.issues[0].message },
         { status: 400 }
       );
     }
@@ -408,10 +409,8 @@ export async function POST(
       isVerifiedPurchase: true,
     });
   } catch (error: any) {
-    console.error("Submit review error:", error);
-    return NextResponse.json(
-      { error: error?.message || "Failed to submit review." },
-      { status: 500 }
-    );
+    return safeApiError(error, "Failed to submit review.", {
+      context: "Submit Review",
+    });
   }
 }

@@ -1,10 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getAuthSession, hashPassword, verifyPassword, SESSION_COOKIE_NAME } from "@/lib/auth";
+import {
+  getAuthSession,
+  hashPassword,
+  verifyPassword,
+  invalidateOtherUserSessions,
+  SESSION_COOKIE_NAME,
+} from "@/lib/auth";
 import { db } from "@/db";
-import { users, sessions } from "@/db/schema";
+import { users } from "@/db/schema";
 import { logAuditEvent } from "@/lib/audit";
 import { checkRateLimit } from "@/lib/rate-limit";
-import { eq, and, ne } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { cookies } from "next/headers";
 
@@ -56,7 +62,7 @@ export async function POST(req: NextRequest) {
     const validation = changePasswordSchema.safeParse(body);
     if (!validation.success) {
       return NextResponse.json(
-        { error: validation.error.errors[0].message },
+        { error: validation.error.issues[0].message },
         { status: 400 }
       );
     }
@@ -100,17 +106,10 @@ export async function POST(req: NextRequest) {
       })
       .where(eq(users.id, auth.user.id));
 
-    // Invalidate other active sessions for this user for security
-    const currentCookie = cookies().get(SESSION_COOKIE_NAME)?.value;
+    // Invalidate other active sessions for this user immediately (hashed + cache evicted)
+    const currentCookie = (await cookies()).get(SESSION_COOKIE_NAME)?.value;
     if (currentCookie) {
-      await db
-        .delete(sessions)
-        .where(
-          and(
-            eq(sessions.userId, auth.user.id),
-            ne(sessions.sessionToken, currentCookie)
-          )
-        );
+      await invalidateOtherUserSessions(auth.user.id, currentCookie);
     }
 
     // Log security audit event

@@ -3,8 +3,8 @@ import { getAuthSession } from "@/lib/auth";
 import { db } from "@/db";
 import { products, productCategories } from "@/db/schema";
 import { logAuditEvent } from "@/lib/audit";
-import { recordMutationIfInFallback } from "@/lib/db-sync";
-import { eq, desc, asc } from "drizzle-orm";
+import { TransactionDomainError, mapTransactionErrorToResponse } from "@/lib/tx";
+import { eq, desc, asc, sql } from "drizzle-orm";
 import { z } from "zod";
 
 export const dynamic = "force-dynamic";
@@ -61,52 +61,67 @@ export async function PATCH(req: NextRequest) {
     const validation = updateStockSchema.safeParse(body);
     if (!validation.success) {
       return NextResponse.json(
-        { error: validation.error.errors[0].message },
+        { error: validation.error.issues[0].message },
         { status: 400 }
       );
     }
 
     const { productId, stockQuantity, delta, isAvailable } = validation.data;
 
-    const existing = await db
-      .select()
-      .from(products)
-      .where(eq(products.id, productId))
-      .limit(1);
+    const { prod, newStock } = await db.transaction(async (tx) => {
+      await tx.execute(
+        sql`SELECT id FROM products WHERE id = ${productId} FOR UPDATE`
+      );
 
-    if (existing.length === 0) {
-      return NextResponse.json({ error: "Product not found" }, { status: 404 });
-    }
+      const existing = await tx
+        .select()
+        .from(products)
+        .where(eq(products.id, productId))
+        .limit(1);
 
-    const prod = existing[0];
-    let newStock = prod.stockQuantity;
+      if (existing.length === 0) {
+        throw new TransactionDomainError(404, "Product not found");
+      }
 
-    if (stockQuantity !== undefined) {
-      newStock = stockQuantity;
-    } else if (delta !== undefined) {
-      newStock = Math.max(0, prod.stockQuantity + delta);
-    }
+      const targetProd = existing[0];
+      const computedNextStock =
+        stockQuantity !== undefined
+          ? stockQuantity
+          : delta !== undefined
+          ? Math.max(0, targetProd.stockQuantity + delta)
+          : targetProd.stockQuantity;
 
-    const updates: Record<string, any> = {
-      stockQuantity: newStock,
-      updatedAt: Date.now(),
-    };
+      const stockValue =
+        stockQuantity !== undefined
+          ? stockQuantity
+          : delta !== undefined
+          ? sql`GREATEST(0, ${products.stockQuantity} + ${delta})`
+          : targetProd.stockQuantity;
 
-    if (isAvailable !== undefined) {
-      updates.isAvailable = isAvailable;
-    } else {
-      // Auto-toggle available if stock depleted or replenished
-      if (newStock === 0) updates.isAvailable = false;
-      else if (newStock > 0 && !prod.isAvailable) updates.isAvailable = true;
-    }
+      const updates: Record<string, any> = {
+        stockQuantity: stockValue,
+        updatedAt: Date.now(),
+      };
 
-    await db.update(products).set(updates).where(eq(products.id, productId));
+      if (isAvailable !== undefined) {
+        updates.isAvailable = isAvailable;
+      } else {
+        // Auto-toggle available if stock depleted or replenished
+        if (computedNextStock === 0) updates.isAvailable = false;
+        else if (computedNextStock > 0 && !targetProd.isAvailable)
+          updates.isAvailable = true;
+      }
 
-    await recordMutationIfInFallback(db, {
-      entityType: "products",
-      entityId: productId,
-      operation: "UPDATE",
-      payload: updates,
+      const updatedRows = await tx
+        .update(products)
+        .set(updates)
+        .where(eq(products.id, productId))
+        .returning({ stockQuantity: products.stockQuantity });
+
+      return {
+        prod: targetProd,
+        newStock: updatedRows[0]?.stockQuantity ?? computedNextStock,
+      };
     });
 
     await logAuditEvent({
@@ -127,6 +142,11 @@ export async function PATCH(req: NextRequest) {
       newStock,
     });
   } catch (error: any) {
+    const mapped = mapTransactionErrorToResponse(
+      error,
+      "Failed to update stock."
+    );
+    if (mapped) return mapped;
     console.error("Stock update error:", error);
     return NextResponse.json(
       { error: "Failed to update stock." },

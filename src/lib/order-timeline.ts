@@ -15,12 +15,14 @@ export interface RecordOrderEventParams {
   actorRole?: "customer" | "admin" | "system";
   customerMessage?: string | null;
   internalNote?: string | null;
+  dbClient?: any;
 }
 
 export async function recordOrderEvent(params: RecordOrderEventParams) {
+  const client = params.dbClient || db;
   try {
     const id = `evt_${crypto.randomUUID()}`;
-    await db.insert(orderStatusHistory).values({
+    await client.insert(orderStatusHistory).values({
       id,
       orderId: params.orderId,
       eventType: params.eventType || null,
@@ -37,6 +39,10 @@ export async function recordOrderEvent(params: RecordOrderEventParams) {
     });
     return id;
   } catch (error) {
+    if (params.dbClient) {
+      // Rethrow inside transactions so PostgreSQL rolls back instead of continuing on an aborted tx
+      throw error;
+    }
     console.error("Failed to record order event:", error);
     return null;
   }

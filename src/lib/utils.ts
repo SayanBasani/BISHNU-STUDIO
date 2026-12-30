@@ -25,12 +25,19 @@ export function formatDate(timestamp: number | Date): string {
   }).format(date);
 }
 
+const ORDER_REF_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
+
 export function generateOrderReference(): string {
   const date = new Date();
   const year = date.getFullYear().toString().slice(-2);
   const month = (date.getMonth() + 1).toString().padStart(2, "0");
-  const random = Math.floor(1000 + Math.random() * 9000);
-  return `BS-${year}${month}-${random}`;
+  const bytes = new Uint8Array(8);
+  globalThis.crypto.getRandomValues(bytes);
+  let suffix = "";
+  for (let i = 0; i < bytes.length; i++) {
+    suffix += ORDER_REF_ALPHABET[bytes[i] % ORDER_REF_ALPHABET.length];
+  }
+  return `BS-${year}${month}-${suffix}`;
 }
 
 export function formatPaymentMethod(method?: string | null): string {
@@ -127,6 +134,154 @@ export function formatCompactPaymentMethod(method?: string | null): string {
         .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
         .join(" ");
   }
+}
+
+const SERVICE_OPTION_LABELS: Record<string, string> = {
+  // PVC Card document types
+  aadhaar: "Aadhaar Card",
+  pan: "PAN Card",
+  dl: "Driving Licence",
+  voter: "Voter ID Card",
+  ration: "Ration Card",
+  other: "Custom ID Card",
+
+  // Photo sizes
+  passport: "Passport Size (35 × 45 mm)",
+  stamp_size: "Stamp Size (25 × 30 mm)",
+  "4x6": "4 × 6 in Studio Print",
+  "5x7": "5 × 7 in Studio Portrait",
+  a4_photo: "A4 Studio Enlargement",
+
+  // Photo finishes
+  glossy: "Ultra High Gloss",
+  matte: "Matte Silk",
+
+  // Document printing options
+  a4: "A4",
+  a3: "A3",
+  legal: "Legal",
+  bw: "Black & White",
+  color: "Full Color",
+  single: "Single Sided",
+  double: "Double Sided",
+
+  // Lamination sizes
+  a4_glossy: "A4 Thermal Glossy (125 Micron)",
+  a4_matte: "A4 Premium Matte (250 Micron)",
+  id_card: "ID Card / Badge Pouch",
+  legal_glossy: "Legal Size Glossy",
+  a3_glossy: "A3 Heavy Duty Glossy",
+};
+
+export function formatServiceOptionLabel(key?: string | null): string {
+  if (!key || typeof key !== "string" || key.trim() === "") {
+    return "Standard";
+  }
+  const normalized = key.toLowerCase().trim();
+  if (SERVICE_OPTION_LABELS[normalized]) {
+    return SERVICE_OPTION_LABELS[normalized];
+  }
+  return normalized
+    .split(/[_\s-]+/)
+    .filter(Boolean)
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+    .join(" ");
+}
+
+export function formatCountLabel(
+  count: number,
+  singular: string,
+  plural?: string
+): string {
+  const safeCount = Number.isFinite(count) ? count : 0;
+  const word = safeCount === 1 ? singular : plural ?? `${singular}s`;
+  return `${safeCount} ${word}`;
+}
+
+export function formatLandmark(landmark?: string | null): string | null {
+  if (!landmark || typeof landmark !== "string") return null;
+  const cleaned = landmark.trim().replace(/^(?:near\s+)+/i, "Near ");
+  if (!cleaned) return null;
+  if (
+    /^(near|opposite|opp\.?|behind|beside|next\s+to|in\s+front\s+of|at|above|below)\b/i.test(
+      cleaned
+    )
+  ) {
+    return cleaned;
+  }
+  return `Near ${cleaned}`;
+}
+
+export function formatPaymentStatusLabel(status?: string | null): string {
+  if (!status || typeof status !== "string" || status.trim() === "") {
+    return "Unpaid";
+  }
+  const normalized = status.toLowerCase().trim();
+  const labels: Record<string, string> = {
+    unpaid: "Unpaid",
+    pending: "Pending",
+    pending_verification: "Pending Verification",
+    paid: "Paid",
+    verified: "Verified",
+    failed: "Failed",
+    rejected: "Rejected",
+    partially_refunded: "Partially Refunded",
+    refunded: "Refunded",
+    cod: "Pay on Delivery",
+  };
+  if (labels[normalized]) return labels[normalized];
+  return normalized
+    .split(/[_\s-]+/)
+    .filter(Boolean)
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+    .join(" ");
+}
+
+export function formatSpecKeyLabel(key: string): string {
+  return key
+    .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+    .replace(/[_-]+/g, " ")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+    .join(" ");
+}
+
+export function formatOrderItemTitle(item: {
+  itemType?: string | null;
+  productName?: string | null;
+  itemTitle?: string | null;
+  configuration?: Record<string, any> | null;
+}): string {
+  const cfg = item.configuration || {};
+  if (item.itemType === "pvc_card") {
+    const doc = cfg.documentType ? `${formatServiceOptionLabel(cfg.documentType)} ` : "";
+    return `${doc}PVC Smart Card`.trim();
+  }
+  if (item.itemType === "document_print") {
+    const parts = [
+      cfg.paperSize ? formatServiceOptionLabel(cfg.paperSize) : null,
+      cfg.printMode ? formatServiceOptionLabel(cfg.printMode) : null,
+    ].filter(Boolean);
+    return parts.length > 0 ? `Document Printing (${parts.join(", ")})` : "Document Printing";
+  }
+  if (item.itemType === "lamination") {
+    const size = cfg.laminationSize ? ` (${formatServiceOptionLabel(cfg.laminationSize)})` : "";
+    return `Document Lamination${size}`;
+  }
+  if (item.itemType === "photo_print") {
+    const size = cfg.photoSize ? ` (${formatServiceOptionLabel(cfg.photoSize)})` : "";
+    return `Photo Studio Print${size}`;
+  }
+  return (
+    item.productName ||
+    item.itemTitle ||
+    cfg.productName ||
+    (item.itemType === "product"
+      ? "Product details unavailable (historical item)"
+      : formatSpecKeyLabel(item.itemType || "Order Item"))
+  );
 }
 
 

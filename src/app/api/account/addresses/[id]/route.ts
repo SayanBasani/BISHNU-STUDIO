@@ -2,7 +2,6 @@ import { NextRequest, NextResponse } from "next/server";
 import { getAuthSession } from "@/lib/auth";
 import { db } from "@/db";
 import { userAddresses } from "@/db/schema";
-import { recordMutationIfInFallback } from "@/lib/db-sync";
 import { eq, and } from "drizzle-orm";
 import { z } from "zod";
 
@@ -27,7 +26,7 @@ const updateAddressSchema = z.object({
 // PUT /api/account/addresses/[id]
 export async function PUT(
   req: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const auth = await getAuthSession();
@@ -35,12 +34,12 @@ export async function PUT(
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const { id } = params;
+    const { id } = await params;
     const body = await req.json();
     const validation = updateAddressSchema.safeParse(body);
     if (!validation.success) {
       return NextResponse.json(
-        { error: validation.error.errors[0].message },
+        { error: validation.error.issues[0].message },
         { status: 400 }
       );
     }
@@ -82,22 +81,12 @@ export async function PUT(
     await db
       .update(userAddresses)
       .set(updatePayload)
-      .where(eq(userAddresses.id, id));
-
-    await recordMutationIfInFallback(db, {
-      entityType: "user_addresses",
-      entityId: id,
-      operation: "UPDATE",
-      payload: {
-        id,
-        ...updatePayload,
-      },
-    });
+      .where(and(eq(userAddresses.id, id), eq(userAddresses.userId, auth.user.id)));
 
     const updated = await db
       .select()
       .from(userAddresses)
-      .where(eq(userAddresses.id, id))
+      .where(and(eq(userAddresses.id, id), eq(userAddresses.userId, auth.user.id)))
       .limit(1);
 
     return NextResponse.json({
@@ -117,7 +106,7 @@ export async function PUT(
 // DELETE /api/account/addresses/[id]
 export async function DELETE(
   req: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const auth = await getAuthSession();
@@ -125,7 +114,7 @@ export async function DELETE(
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const { id } = params;
+    const { id } = await params;
     const existing = await db
       .select()
       .from(userAddresses)
@@ -137,14 +126,9 @@ export async function DELETE(
     }
 
     const wasDefault = existing[0].isDefault;
-    await db.delete(userAddresses).where(eq(userAddresses.id, id));
-
-    await recordMutationIfInFallback(db, {
-      entityType: "user_addresses",
-      entityId: id,
-      operation: "DELETE",
-      payload: { id },
-    });
+    await db
+      .delete(userAddresses)
+      .where(and(eq(userAddresses.id, id), eq(userAddresses.userId, auth.user.id)));
 
     // If deleted address was default, promote another address to default
     if (wasDefault) {
@@ -178,7 +162,7 @@ export async function DELETE(
 // PATCH /api/account/addresses/[id]/default or PATCH here to set default
 export async function PATCH(
   req: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const auth = await getAuthSession();
@@ -186,7 +170,7 @@ export async function PATCH(
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const { id } = params;
+    const { id } = await params;
     const existing = await db
       .select()
       .from(userAddresses)
@@ -207,7 +191,7 @@ export async function PATCH(
     await db
       .update(userAddresses)
       .set({ isDefault: true })
-      .where(eq(userAddresses.id, id));
+      .where(and(eq(userAddresses.id, id), eq(userAddresses.userId, auth.user.id)));
 
     return NextResponse.json({
       success: true,

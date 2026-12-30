@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getAuthSession } from "@/lib/auth";
 import { getDatabaseProviderManager } from "@/lib/db-provider";
 import { getSyncStatusSummary } from "@/lib/db-sync";
+import { safeApiError } from "@/lib/errors";
 
 export const dynamic = "force-dynamic";
 
@@ -52,10 +53,8 @@ export async function GET(req: NextRequest) {
       timestamp: Date.now(),
     });
   } catch (error: any) {
-    console.error("[Database Status API] Error retrieving database status:", error);
-    return NextResponse.json(
-      { error: "Failed to retrieve database status: " + error.message },
-      { status: 500 }
-    );
+    return safeApiError(error, "Failed to retrieve database status.", {
+      context: "Database Status API",
+    });
   }
 }

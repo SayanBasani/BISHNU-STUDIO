@@ -300,7 +300,8 @@ describe("Cart Deduplication, Product Image Preview, Order Tracking Journey & Ti
 
       // Timeline events from status history
       expect(code).toContain("rawTimeline");
-      expect(code).toContain("Print Room Processing Started");
+      expect(code).toContain("Production Started");
+      expect(code).toContain("Order Preparation Started");
       expect(code).toContain("Ready for Counter Pickup");
       expect(code).toContain("Dispatched for Doorstep Delivery");
     });

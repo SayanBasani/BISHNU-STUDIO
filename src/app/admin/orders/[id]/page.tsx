@@ -8,7 +8,13 @@ import {
   formatDate,
   formatPaymentMethod,
   getPaymentMethodBadgeClass,
+  formatLandmark,
+  formatServiceOptionLabel,
+  formatPaymentStatusLabel,
+  formatSpecKeyLabel,
 } from "@/lib/utils";
+import { getCustomerFulfillmentLabel } from "@/lib/order-state-machine";
+import { useShopSettings } from "@/context/ShopSettingsContext";
 import {
   Package,
   ArrowLeft,
@@ -37,12 +43,15 @@ import {
   ShieldCheck,
   RefreshCw,
   Boxes,
+  Printer,
+  MessageCircle,
 } from "lucide-react";
 
 export default function AdminOrderDetailPage() {
   const params = useParams();
   const router = useRouter();
   const orderId = params?.id as string;
+  const { shop } = useShopSettings();
 
   const [order, setOrder] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -340,19 +349,32 @@ export default function AdminOrderDetailPage() {
   const submissions = order.paymentSubmissions || [];
   const latestSubmission = order.latestPaymentSubmission;
 
-  // Format courier-ready address block
+  // Format courier-ready address block (recipient name is rendered in header above)
   const formattedAddressText = addr
     ? [
-        addr.recipientName || order.customer?.fullName,
         addr.recipientPhone || order.customer?.phone ? `Phone: +91 ${addr.recipientPhone || order.customer?.phone}` : null,
         addr.houseBuilding,
         addr.streetLocality,
-        addr.landmark ? `Landmark: ${addr.landmark}` : null,
+        formatLandmark(addr.landmark),
         `${addr.cityTown}, ${addr.state} - ${addr.pinCode}`,
       ]
         .filter(Boolean)
         .join("\n")
     : "";
+
+  const safePreviewTrackingUrl = (() => {
+    const trimmed = trackingUrl.trim();
+    if (!trimmed) return null;
+    try {
+      const parsed = new URL(trimmed);
+      if (parsed.protocol === "https:" || parsed.protocol === "http:") {
+        return parsed.toString();
+      }
+      return null;
+    } catch {
+      return null;
+    }
+  })();
 
   return (
     <div className="space-y-6 pb-16">
@@ -377,11 +399,11 @@ export default function AdminOrderDetailPage() {
               {order.orderStatus.replace(/_/g, " ")}
             </span>
             <span
-              className={`inline-flex items-center font-bold capitalize px-3 py-0.5 rounded-full text-xs border ${getPaymentBadge(
+              className={`inline-flex items-center font-bold px-3 py-0.5 rounded-full text-xs border ${getPaymentBadge(
                 order.paymentStatus
               )}`}
             >
-              Payment: {order.paymentStatus}
+              Payment: {formatPaymentStatusLabel(order.paymentStatus)}
             </span>
           </div>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
@@ -389,12 +411,21 @@ export default function AdminOrderDetailPage() {
           </p>
         </div>
 
-        <button
-          onClick={fetchOrderDetail}
-          className="self-start sm:self-auto inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition"
-        >
-          <RefreshCw className="w-3.5 h-3.5" /> Reload Details
-        </button>
+        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+          <Link
+            href={`/account/orders/${order.id}/invoice`}
+            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition"
+          >
+            <Printer className="w-3.5 h-3.5" /> View Receipt
+          </Link>
+
+          <button
+            onClick={fetchOrderDetail}
+            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition"
+          >
+            <RefreshCw className="w-3.5 h-3.5" /> Reload Details
+          </button>
+        </div>
       </div>
 
       {saveSuccess && (
@@ -450,24 +481,57 @@ export default function AdminOrderDetailPage() {
                   +91 {order.customer?.phone || "Not recorded"}
                 </strong>
                 {order.customer?.phone && (
-                  <button
-                    onClick={() => copyToClipboard(order.customer.phone, "phone")}
-                    className="text-slate-400 hover:text-purple-600 p-1"
-                    title="Copy Phone"
-                  >
-                    {copiedText === "phone" ? (
-                      <Check className="w-3.5 h-3.5 text-emerald-600" />
-                    ) : (
-                      <Copy className="w-3.5 h-3.5" />
-                    )}
-                  </button>
+                  <>
+                    <button
+                      onClick={() => copyToClipboard(order.customer.phone, "phone")}
+                      className="text-slate-400 hover:text-purple-600 p-1"
+                      title="Copy Phone"
+                    >
+                      {copiedText === "phone" ? (
+                        <Check className="w-3.5 h-3.5 text-emerald-600" />
+                      ) : (
+                        <Copy className="w-3.5 h-3.5" />
+                      )}
+                    </button>
+                    {(() => {
+                      const rawDigits = String(order.customer.phone).replace(/\D/g, "");
+                      const waPhone =
+                        rawDigits.length === 10
+                          ? `91${rawDigits}`
+                          : rawDigits.length >= 11
+                          ? rawDigits
+                          : null;
+                      if (!waPhone) return null;
+                      const brand = shop.shopName || "Bishnu Studio";
+                      const statusLabel = getCustomerFulfillmentLabel(
+                        order.orderStatus,
+                        order.deliveryType
+                      );
+                      const msg = `Hello ${order.customer.fullName || "Customer"}, update from ${brand} for order ${order.orderReference}: Status is "${statusLabel}" (${formatPaymentStatusLabel(order.paymentStatus)}).`;
+                      return (
+                        <a
+                          href={`https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold hover:bg-emerald-100 dark:hover:bg-emerald-900/60 transition whitespace-nowrap"
+                          title="Send order status update via WhatsApp"
+                        >
+                          <MessageCircle className="w-3 h-3 shrink-0" />
+                          WhatsApp Update
+                        </a>
+                      );
+                    })()}
+                  </>
                 )}
               </div>
             </div>
             <div>
               <span className="text-slate-400 block text-[11px]">Email Address</span>
               <div className="flex items-center gap-2">
-                <span className="text-slate-900 dark:text-white font-mono truncate">
+                <span
+                  className="text-slate-900 dark:text-white font-mono break-all"
+                  title={order.customer?.email || undefined}
+                >
                   {order.customer?.email || "N/A"}
                 </span>
                 {order.customer?.email && (
@@ -583,11 +647,11 @@ export default function AdminOrderDetailPage() {
             <div className="flex justify-between items-center text-xs">
               <span className="text-slate-500 dark:text-slate-400 font-semibold">Payment Status:</span>
               <span
-                className={`inline-flex items-center font-bold capitalize px-2.5 py-0.5 rounded-full text-[11px] border ${getPaymentBadge(
+                className={`inline-flex items-center font-bold px-2.5 py-0.5 rounded-full text-[11px] border ${getPaymentBadge(
                   order.paymentStatus
                 )}`}
               >
-                {order.paymentStatus?.replace(/_/g, " ") || "Unpaid"}
+                {formatPaymentStatusLabel(order.paymentStatus)}
               </span>
             </div>
           </div>
@@ -809,16 +873,31 @@ export default function AdminOrderDetailPage() {
                         val === undefined
                       )
                         return null;
+                      let displayValue = String(val);
+                      if (key === "stockDeductionStatus") {
+                        displayValue =
+                          val === "deducted_at_checkout"
+                            ? "Deducted at Checkout"
+                            : val === "deducted"
+                            ? "Deducted Manually"
+                            : String(val).replace(/_/g, " ");
+                      } else if (key === "stockDeductedAt" && !Number.isNaN(Number(val))) {
+                        displayValue = formatDate(Number(val));
+                      } else if (
+                        ["documentType", "photoSize", "photoFinish", "paperFinish", "laminationSize", "sheetSize"].includes(key)
+                      ) {
+                        displayValue = formatServiceOptionLabel(String(val));
+                      }
                       return (
                         <div
                           key={key}
                           className="p-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800"
                         >
                           <span className="text-[10px] text-slate-400 uppercase tracking-wider block font-semibold">
-                            {key.replace(/([A-Z])/g, " $1")}
+                            {formatSpecKeyLabel(key)}
                           </span>
-                          <span className="font-bold text-slate-800 dark:text-slate-200 capitalize">
-                            {String(val)}
+                          <span className="font-bold text-slate-800 dark:text-slate-200">
+                            {displayValue}
                           </span>
                         </div>
                       );
@@ -948,11 +1027,11 @@ export default function AdminOrderDetailPage() {
               {formatPaymentMethod(order.paymentMethod)}
             </span>
             <span
-              className={`inline-flex items-center font-bold capitalize px-2.5 py-0.5 rounded-full text-[11px] border ${getPaymentBadge(
+              className={`inline-flex items-center font-bold px-2.5 py-0.5 rounded-full text-[11px] border ${getPaymentBadge(
                 order.paymentStatus
               )}`}
             >
-              {order.paymentStatus?.replace(/_/g, " ") || "Unpaid"}
+              {formatPaymentStatusLabel(order.paymentStatus)}
             </span>
           </div>
         </div>
@@ -1081,21 +1160,28 @@ export default function AdminOrderDetailPage() {
 
                   {/* Payment Proof Screenshot & Inline Verification Controls */}
                   <div className="pt-2 border-t border-slate-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-3">
-                    {sub.paymentProofUrl ? (
-                      <div className="flex items-center gap-2">
-                        <span className="font-semibold text-slate-600 dark:text-slate-400 text-xs">
-                          Proof Screenshot:
-                        </span>
-                        <button
-                          onClick={() => setPreviewImage(sub.paymentProofUrl)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-700 dark:text-slate-300 font-semibold text-xs transition"
-                        >
-                          <Eye className="w-3.5 h-3.5" /> View Screenshot
-                        </button>
-                      </div>
-                    ) : (
-                      <span className="text-[11px] text-slate-400">No screenshot attached</span>
-                    )}
+                    {(() => {
+                      const proofUrl =
+                        sub.paymentProofUrl ||
+                        sub.screenshotUrl ||
+                        (sub.screenshotFileId ? `/api/files/download/${sub.screenshotFileId}` : null);
+                      return proofUrl ? (
+                        <div className="flex items-center gap-2">
+                          <span className="font-semibold text-slate-600 dark:text-slate-400 text-xs">
+                            Proof Screenshot:
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => setPreviewImage(proofUrl)}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-700 dark:text-slate-300 font-semibold text-xs transition"
+                          >
+                            <Eye className="w-3.5 h-3.5" /> View Screenshot
+                          </button>
+                        </div>
+                      ) : (
+                        <span className="text-[11px] text-slate-400">No screenshot attached</span>
+                      );
+                    })()}
 
                     {/* Inline Verification and Rejection Controls */}
                     {sub.status === "verified" ? (
@@ -1270,16 +1356,20 @@ export default function AdminOrderDetailPage() {
             <div className="sm:col-span-2">
               <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1 flex items-center justify-between">
                 <span>Direct Courier Tracking Link (URL)</span>
-                {trackingUrl && (
+                {safePreviewTrackingUrl ? (
                   <a
-                    href={trackingUrl}
+                    href={safePreviewTrackingUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="text-purple-600 dark:text-purple-400 hover:underline flex items-center gap-1 font-normal"
                   >
                     Test Link <ExternalLink className="w-3 h-3" />
                   </a>
-                )}
+                ) : trackingUrl.trim() ? (
+                  <span className="text-[11px] font-normal text-rose-600 dark:text-rose-400">
+                    Invalid URL (http/https only)
+                  </span>
+                ) : null}
               </label>
               <input
                 type="url"
@@ -1292,7 +1382,7 @@ export default function AdminOrderDetailPage() {
 
             <div>
               <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                Delivery Person's Name
+                Delivery Person&apos;s Name
               </label>
               <input
                 type="text"
@@ -1343,7 +1433,7 @@ export default function AdminOrderDetailPage() {
               className="w-full px-3 py-2 rounded-lg border border-blue-200 dark:border-blue-800 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-xs focus:ring-2 focus:ring-blue-500"
             />
             <p className="text-[10px] text-blue-700 dark:text-blue-400">
-              This message is displayed directly on the customer's order tracking screen.
+              This message is displayed directly on the customer&apos;s order tracking screen.
             </p>
           </div>
 
@@ -1414,9 +1504,13 @@ export default function AdminOrderDetailPage() {
             {order.timeline?.map((ev: any) => (
               <div key={ev.id} className="relative pl-7 space-y-1">
                 <div className="absolute left-1.5 top-1 w-3.5 h-3.5 rounded-full bg-purple-600 border-2 border-white dark:border-slate-900" />
-                <div className="flex items-center justify-between">
-                  <span className="font-bold text-slate-900 dark:text-white capitalize">
-                    {ev.newStatus.replace(/_/g, " ")}
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-bold text-slate-900 dark:text-white">
+                    {getCustomerFulfillmentLabel(
+                      ev.newStatus,
+                      order.deliveryType,
+                      order.orderType !== "product_only"
+                    )}
                   </span>
                   <span className="text-[10px] text-slate-400 font-mono">
                     {formatDate(ev.createdAt)}

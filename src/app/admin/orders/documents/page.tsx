@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
-import { formatINR, formatDate } from "@/lib/utils";
+import { formatINR, formatDate, formatCountLabel } from "@/lib/utils";
 import {
   FileText,
   Download,
@@ -65,8 +65,9 @@ export default function DocumentQueuePage() {
       item.customerPhone?.includes(search);
 
     const config = item.configuration || {};
+    const effectiveColor = config.printColor || config.printMode || "bw";
     const paperMatch = paperFilter === "all" || config.paperSize === paperFilter;
-    const colorMatch = colorFilter === "all" || config.printColor === colorFilter;
+    const colorMatch = colorFilter === "all" || effectiveColor === colorFilter;
 
     return refMatch && paperMatch && colorMatch;
   });
@@ -198,27 +199,27 @@ export default function DocumentQueuePage() {
                           </span>
                           <span
                             className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                              config.printColor === "color"
+                              (config.printColor || config.printMode) === "color"
                                 ? "bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300"
                                 : "bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200"
                             }`}
                           >
-                            {config.printColor === "color" ? "Color" : "B&W"}
+                            {(config.printColor || config.printMode) === "color" ? "Color" : "B&W"}
                           </span>
                         </div>
                       </td>
 
                       <td className="py-3.5 px-4 capitalize font-medium text-slate-700 dark:text-slate-300">
-                        {config.printSide === "double" ? "Duplex (2-sided)" : "Single Sided"}
+                        {(config.printSide || config.sides) === "double" ? "Duplex (2-sided)" : "Single Sided"}
                       </td>
 
                       <td className="py-3.5 px-4">
                         <div className="font-mono text-xs">
                           <span className="font-bold text-slate-900 dark:text-white">
-                            {item.pageCount || 1} pgs &times; {item.quantity} {item.quantity === 1 ? "set" : "sets"}
+                            {formatCountLabel(item.pageCount || 1, "pg", "pgs")} &times; {formatCountLabel(item.quantity, "set")}
                           </span>
                           <span className="text-[11px] text-blue-600 dark:text-blue-400 font-bold block">
-                            = {totalPrintPages} pages total
+                            = {formatCountLabel(totalPrintPages, "page")} total
                           </span>
                         </div>
                       </td>

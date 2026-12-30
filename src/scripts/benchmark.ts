@@ -1,15 +1,19 @@
 import { loadEnvConfig } from "@next/env";
 loadEnvConfig(process.cwd());
 
-import { checkDatabaseReadiness, db, isPostgres } from "../db";
+import { checkDatabaseReadiness, db, getActiveDatabaseEngine } from "../db";
 import { users, sessions, orders, products, notifications, userAddresses, orderFiles } from "../db/schema";
 import { eq, desc, and } from "drizzle-orm";
 import { validateSession } from "../lib/auth";
 import { getNotifications } from "../lib/notifications";
 
 async function runBenchmark() {
+  const engine = getActiveDatabaseEngine();
   console.log("=== BISHNU STUDIO PERFORMANCE DIAGNOSTIC BENCHMARK ===");
-  console.log("Database Provider:", isPostgres ? "Neon PostgreSQL (Remote WAN)" : "SQLite/LibSQL (Local)");
+  console.log(
+    "Database Provider:",
+    engine === "neon-postgres" ? "Neon Serverless PostgreSQL (Remote WAN)" : "Local PostgreSQL (localhost:5432)"
+  );
 
   // 1. Database Ping (Cold vs Warm)
   const pingCold = await checkDatabaseReadiness();

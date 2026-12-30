@@ -4,12 +4,14 @@ import { db } from "@/db";
 import { users, sessions } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { logAuditEvent } from "@/lib/audit";
+import { getClientIp } from "@/lib/rate-limit";
+import { safeApiError } from "@/lib/errors";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(
   req: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const auth = await requireAdminSession();
@@ -17,7 +19,7 @@ export async function GET(
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const customerId = params.id;
+    const { id: customerId } = await params;
     const userRows = await db
       .select({ id: users.id, role: users.role, email: users.email })
       .from(users)
@@ -45,7 +47,7 @@ export async function GET(
 
 export async function DELETE(
   req: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const auth = await requireAdminSession();
@@ -53,7 +55,7 @@ export async function DELETE(
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const customerId = params.id;
+    const { id: customerId } = await params;
     const body = await req.json().catch(() => ({}));
     const targetSessionId = body.sessionId;
 
@@ -83,7 +85,7 @@ export async function DELETE(
       );
     }
 
-    const ip = req.headers.get("x-forwarded-for") || "127.0.0.1";
+    const ip = getClientIp(req);
 
     if (targetSessionId) {
       // Revoke single session
@@ -134,10 +136,12 @@ export async function DELETE(
       });
     }
   } catch (error: any) {
-    console.error("DELETE /api/admin/customers/[id]/sessions error:", error);
-    return NextResponse.json(
-      { error: error.message || "Failed to terminate customer session(s)" },
-      { status: 500 }
-    );
+    return safeApiError(error, "Failed to terminate customer session(s).", {
+      context: "Admin Customer Sessions DELETE",
+      allowMessagePatterns: [
+        /^Customer not found$/i,
+        /^Cannot force logout an administrator/i,
+      ],
+    });
   }
 }

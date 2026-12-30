@@ -32,10 +32,10 @@ describe("BS-FINAL-05: Neon-First Database Architecture & Complete Database Comp
   });
 
   describe("1. Default Configuration & Production-First Guards", () => {
-    it("should resolve local_development in development environment with local SQLite", () => {
+    it("should resolve local_development in development/test environment with Local PostgreSQL", () => {
       const state = manager.getControlPlaneState();
       expect(["local_development", "neon_primary"]).toContain(state.mode);
-      expect(["sqlite-libsql", "neon-postgres"]).toContain(state.activeProvider);
+      expect(["local-postgres", "neon-postgres"]).toContain(state.activeProvider);
       expect(state.authoritativeDatabase).toBeDefined();
       expect(typeof state.writesEnabled).toBe("boolean");
     });
@@ -58,7 +58,7 @@ describe("BS-FINAL-05: Neon-First Database Architecture & Complete Database Comp
       }
     });
 
-    it("should strictly prohibit Mode B (Emergency Fallback) on Vercel without persistent remote storage", async () => {
+    it("should strictly prohibit retired Mode B (Emergency Fallback) under unified PostgreSQL", async () => {
       // Mock Vercel environment
       const originalVercel = process.env.VERCEL;
       process.env.VERCEL = "1";
@@ -68,9 +68,9 @@ describe("BS-FINAL-05: Neon-First Database Architecture & Complete Database Comp
           manager.switchOperatingMode({
             targetMode: "emergency_fallback",
             adminUserId: "usr_admin_001",
-            reason: "Attempting fallback in simulated Vercel without remote LibSQL",
+            reason: "Attempting retired fallback in simulated Vercel",
           })
-        ).rejects.toThrow(/not safe or persistent for this environment/i);
+        ).rejects.toThrow(/retired/i);
       } finally {
         if (originalVercel !== undefined) {
           process.env.VERCEL = originalVercel;

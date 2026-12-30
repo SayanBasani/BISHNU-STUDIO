@@ -4,7 +4,15 @@ import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
-import { formatINR, formatDate } from "@/lib/utils";
+import { useShopSettings } from "@/context/ShopSettingsContext";
+import ConfirmModal from "@/components/ui/ConfirmModal";
+import {
+  formatINR,
+  formatDate,
+  formatLandmark,
+  formatOrderItemTitle,
+  formatPaymentStatusLabel,
+} from "@/lib/utils";
 import {
   getFulfillmentMilestones,
   determineOrderCategory,
@@ -69,10 +77,12 @@ export default function OrderTrackingDetailPage() {
   const router = useRouter();
   const id = params?.id as string;
   const { user } = useAuth();
+  const { shop } = useShopSettings();
 
   const [order, setOrder] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [cancelling, setCancelling] = useState(false);
+  const [cancelModalOpen, setCancelModalOpen] = useState(false);
   const [cancelError, setCancelError] = useState<string | null>(null);
 
   // Review modal state
@@ -243,9 +253,12 @@ export default function OrderTrackingDetailPage() {
     }
   };
 
-  const handleCancelOrder = async () => {
-    if (!confirm("Are you sure you want to cancel this order?")) return;
+  const handleCancelOrder = () => {
+    setCancelError(null);
+    setCancelModalOpen(true);
+  };
 
+  const confirmCancelOrder = async () => {
     setCancelling(true);
     setCancelError(null);
 
@@ -255,9 +268,11 @@ export default function OrderTrackingDetailPage() {
       if (!res.ok) {
         throw new Error(data.error || "Failed to cancel order.");
       }
+      setCancelModalOpen(false);
       await fetchOrder();
     } catch (err: any) {
       setCancelError(err?.message || "Failed to cancel order.");
+      setCancelModalOpen(false);
     } finally {
       setCancelling(false);
     }
@@ -344,6 +359,9 @@ export default function OrderTrackingDetailPage() {
   const isCancelled = order.orderStatus === "cancelled";
   const latestPayment = order.latestPaymentSubmission as PaymentSubmission | null;
   const isUpiOrder = order.paymentMethod === "upi_mock";
+  const isRefunded =
+    order.paymentStatus === "refunded" || order.paymentStatus === "partially_refunded";
+  const isSettledPayment = order.paymentStatus === "paid" || isRefunded;
   const rawTimeline: TimelineEvent[] = order.timeline || [];
 
   // Construct contextual fulfillment milestones based on real delivery method and product nature
@@ -359,7 +377,7 @@ export default function OrderTrackingDetailPage() {
     {
       key: "confirmed",
       title: isServiceOrder ? "Confirmed & Approved" : "Order Confirmed",
-      subtitle: order.paymentStatus === "paid" ? "Payment verified" : "Awaiting payment verification",
+      subtitle: isSettledPayment ? "Payment verified" : "Awaiting payment verification",
     },
     {
       key: "processing",
@@ -398,7 +416,7 @@ export default function OrderTrackingDetailPage() {
       case "pending":
       default:
         // If customer already paid and verified, move to step 1
-        activeMilestoneIndex = order.paymentStatus === "paid" ? 1 : 0;
+        activeMilestoneIndex = isSettledPayment ? 1 : 0;
         break;
     }
   }
@@ -608,9 +626,13 @@ export default function OrderTrackingDetailPage() {
           variant = "completed";
           break;
         case "processing":
-          title = "Print Room Processing Started";
-          desc = ev.customerMessage || "Custom printing, cutting, or lamination is actively underway.";
-          icon = Printer;
+          title = isServiceOrder ? "Production Started" : "Order Preparation Started";
+          desc =
+            ev.customerMessage ||
+            (isServiceOrder
+              ? "Your printing or service order is actively being prepared."
+              : "Your order is actively being packed and prepared.");
+          icon = isServiceOrder ? Printer : Package;
           variant = "active";
           break;
         case "ready_for_collection":
@@ -693,14 +715,22 @@ export default function OrderTrackingDetailPage() {
             </div>
             <p className="text-xs text-slate-500 dark:text-slate-400">
               Placed on {formatDate(order.createdAt)} • Payment Status:{" "}
-              <strong className="capitalize text-slate-800 dark:text-slate-200">
-                {order.paymentStatus.replace(/_/g, " ")}
+              <strong className="text-slate-800 dark:text-slate-200">
+                {formatPaymentStatusLabel(order.paymentStatus)}
               </strong>
             </p>
           </div>
 
           {/* Action CTAs */}
           <div className="flex flex-wrap items-center gap-3">
+            <Link
+              href={`/account/orders/${order.id}/invoice`}
+              className="px-4 py-2 text-xs font-semibold border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 rounded-xl shadow-xs transition flex items-center gap-1.5"
+            >
+              <Printer className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
+              Print Receipt
+            </Link>
+
             {order.orderStatus === "completed" && (
               <button
                 onClick={() => {
@@ -718,7 +748,7 @@ export default function OrderTrackingDetailPage() {
               </button>
             )}
 
-            {isUpiOrder && order.paymentStatus !== "paid" && (
+            {isUpiOrder && !isSettledPayment && (
               <Link
                 href={`/checkout/payment/${order.id}`}
                 className="px-4 py-2 text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white rounded-xl shadow-sm transition flex items-center gap-1.5"
@@ -759,7 +789,7 @@ export default function OrderTrackingDetailPage() {
               <div className="flex items-start gap-3.5">
                 <div
                   className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
-                    order.paymentStatus === "paid"
+                    isSettledPayment
                       ? "bg-emerald-100 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-300"
                       : order.paymentStatus === "review_required" || latestPayment?.status === "review_required"
                       ? "bg-amber-100 dark:bg-amber-950 text-amber-600 dark:text-amber-300"
@@ -770,7 +800,7 @@ export default function OrderTrackingDetailPage() {
                       : "bg-blue-100 dark:bg-blue-950 text-blue-600 dark:text-blue-300"
                   }`}
                 >
-                  {order.paymentStatus === "paid" ? (
+                  {isSettledPayment ? (
                     <CheckCircle2 className="w-5 h-5" />
                   ) : order.paymentStatus === "review_required" || latestPayment?.status === "review_required" ? (
                     <AlertCircle className="w-5 h-5" />
@@ -786,8 +816,12 @@ export default function OrderTrackingDetailPage() {
                   <div className="flex items-center gap-2">
                     <h3 className="text-sm font-bold text-slate-900 dark:text-white">
                       UPI Payment Status:{" "}
-                      <span className="capitalize">
-                        {order.paymentStatus === "paid"
+                      <span>
+                        {order.paymentStatus === "refunded"
+                          ? "Payment Refunded"
+                          : order.paymentStatus === "partially_refunded"
+                          ? "Partially Refunded"
+                          : order.paymentStatus === "paid"
                           ? "Payment Confirmed"
                           : latestPayment?.status === "pending_verification"
                           ? "Proof Under Review"
@@ -800,8 +834,18 @@ export default function OrderTrackingDetailPage() {
                     </h3>
                   </div>
                   <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                    {order.paymentStatus === "paid"
-                      ? "Your UPI payment has been verified. Order processing is underway."
+                    {order.paymentStatus === "refunded"
+                      ? "Your verified UPI payment has been refunded following return/refund settlement."
+                      : order.paymentStatus === "partially_refunded"
+                      ? "Your verified UPI payment has been partially refunded following return settlement."
+                      : order.paymentStatus === "paid"
+                      ? order.orderStatus === "completed"
+                        ? isDelivery
+                          ? "Your UPI payment was verified and this order has been delivered."
+                          : "Your UPI payment was verified and this order has been collected."
+                        : order.orderStatus === "cancelled"
+                        ? "Your UPI payment was verified prior to cancellation. Check return/refund status if applicable."
+                        : "Your UPI payment has been verified. Order processing is underway."
                       : latestPayment?.status === "pending_verification"
                       ? `Your UTR #${latestPayment.transactionId} and payment screenshot are being verified against shop accounts.`
                       : latestPayment?.status === "rejected"
@@ -813,7 +857,7 @@ export default function OrderTrackingDetailPage() {
                 </div>
               </div>
 
-              {order.paymentStatus !== "paid" && (
+              {!isSettledPayment && (
                 <Link
                   href={`/checkout/payment/${order.id}`}
                   className="px-4 py-2 rounded-xl text-xs font-semibold border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200 transition shrink-0 text-center"
@@ -1033,7 +1077,7 @@ export default function OrderTrackingDetailPage() {
                                 : "bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300"
                             )}
                           >
-                            Refund: {(ret.refundStatus || "pending_review").replace(/_/g, " ")}
+                            Refund: {formatPaymentStatusLabel(ret.refundStatus || "pending_review")}
                           </span>
                         )}
 
@@ -1050,7 +1094,13 @@ export default function OrderTrackingDetailPage() {
                     {/* Contextual Next Action Callout Card */}
                     <div className="p-3.5 rounded-xl bg-purple-100/70 dark:bg-purple-950/60 border border-purple-200 dark:border-purple-800 text-xs space-y-1">
                       <div className="flex items-center gap-2">
-                        <Clock className="w-4 h-4 text-purple-600 animate-pulse" />
+                        {isPaid || isPhysicalDone ? (
+                          <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                        ) : isRejected || isDisputed || ret.refundStatus === "payout_failed" ? (
+                          <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400" />
+                        ) : (
+                          <Clock className="w-4 h-4 text-purple-600 animate-pulse motion-reduce:animate-none" />
+                        )}
                         <span className="font-bold text-purple-900 dark:text-purple-200 uppercase tracking-wider text-[11px]">
                           Current Stage &amp; Next Action
                         </span>
@@ -1066,6 +1116,14 @@ export default function OrderTrackingDetailPage() {
                         {(ret.status === "received_at_studio" || ret.status === "received" || ret.status === "inspection_in_progress") && "Package received at return location. Quality condition inspection is currently underway."}
                         {ret.status === "inspection_passed" && (isExchange
                           ? (ret.replacementOrderId ? ("Inspection passed! Replacement order #" + ret.replacementOrderId + " is processing.") : "Inspection passed! Staff is preparing your replacement order.")
+                          : isPaid
+                          ? "Refund settled and disbursed! Funds have been transferred to your payout destination."
+                          : ret.refundStatus === "payout_initiated"
+                          ? "Inspection passed! Refund payout has been initiated and is awaiting bank/UPI confirmation."
+                          : ret.refundStatus === "payout_failed"
+                          ? "Inspection passed, but the refund payout transfer failed. Support will update your payout reference."
+                          : isDisputed
+                          ? "Refund settlement is currently under dispute review by support."
                           : "Inspection passed! Refund disbursement is approved and being processed by finance.")}
                         {ret.status === "inspection_failed" && ("Inspection failed: " + (ret.inspectionNotes || "Item does not meet return policy condition standards") + ".")}
                         {ret.status === "rejected" && ("Return request declined: " + (ret.rejectionReason || "Does not meet policy guidelines") + ".")}
@@ -1314,15 +1372,7 @@ export default function OrderTrackingDetailPage() {
                             </span>
                           </div>
                           <p className="font-bold text-slate-900 dark:text-white text-sm mt-1">
-                            {item.itemType === "pvc_card"
-                              ? `${item.configuration?.documentType?.toUpperCase()} PVC Smart Card`
-                              : item.itemType === "document_print"
-                              ? `Document Printing (${item.configuration?.paperSize} ${item.configuration?.printMode})`
-                              : item.itemType === "lamination"
-                              ? `Document Lamination (${item.configuration?.laminationSize})`
-                              : item.itemType === "photo_print"
-                              ? `Photo Studio Print (${item.configuration?.photoSize})`
-                              : (item.productName || item.configuration?.productName || "Product details unavailable (historical item)")}
+                            {formatOrderItemTitle(item)}
                           </p>
                         </div>
 
@@ -1441,14 +1491,14 @@ export default function OrderTrackingDetailPage() {
               </div>
 
               {activityEvents.length > 0 ? (
-                <div className="relative pl-6 space-y-6 before:absolute before:left-2.5 before:top-2 before:bottom-2 before:w-0.5 before:bg-slate-200 dark:before:bg-slate-800">
+                <div className="relative pl-10 space-y-6 before:absolute before:left-[11px] before:top-2 before:bottom-2 before:w-0.5 before:bg-slate-200 dark:before:bg-slate-800">
                   {activityEvents.map((event, idx) => {
                     const Icon = event.icon;
                     return (
                       <div key={event.id || idx} className="relative group">
                         {/* Circle marker with context-aware color */}
                         <div
-                          className={`absolute -left-6 top-0.5 w-6 h-6 rounded-full flex items-center justify-center ring-4 ring-white dark:ring-slate-900 text-[10px] shadow-xs ${
+                          className={`absolute -left-10 top-0.5 w-6 h-6 rounded-full flex items-center justify-center ring-4 ring-white dark:ring-slate-900 text-[10px] shadow-xs ${
                             event.statusVariant === "completed"
                               ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700"
                               : event.statusVariant === "active"
@@ -1529,13 +1579,15 @@ export default function OrderTrackingDetailPage() {
                 {order.deliveryType === "store_pickup" ? (
                   <div className="p-3 rounded-xl bg-blue-50 dark:bg-blue-950/40 text-blue-900 dark:text-blue-200 space-y-1 border border-blue-100 dark:border-blue-900/60">
                     <p className="font-bold flex items-center gap-1.5">
-                      <Store className="w-3.5 h-3.5" /> Store Collection Counter
+                      <Store className="w-3.5 h-3.5" /> {shop.shopName} Collection Counter
                     </p>
                     <p className="text-[11px]">
-                      12/B Station Road, Main Market, Barasat, West Bengal - 700001
+                      {shop.building}, {shop.street}
+                      {formatLandmark(shop.landmark) ? `, ${formatLandmark(shop.landmark)}` : ""},{" "}
+                      {shop.cityTown}, {shop.state} - {shop.pinCode}
                     </p>
                     <p className="text-[10px] text-blue-700 dark:text-blue-300">
-                      Counter Hours: Mon-Sat 9:00 AM - 9:00 PM
+                      Counter Hours: {shop.openingHours}
                     </p>
                   </div>
                 ) : (
@@ -1555,7 +1607,9 @@ export default function OrderTrackingDetailPage() {
                         )}
                         <p>
                           {order.shippingAddress.houseBuilding}, {order.shippingAddress.streetLocality}
-                          {order.shippingAddress.landmark ? `, Near ${order.shippingAddress.landmark}` : ""}
+                          {formatLandmark(order.shippingAddress.landmark)
+                            ? `, ${formatLandmark(order.shippingAddress.landmark)}`
+                            : ""}
                           <br />
                           {order.shippingAddress.cityTown}, {order.shippingAddress.state} -{" "}
                           <span className="font-mono font-bold text-slate-800 dark:text-slate-200">
@@ -2191,6 +2245,17 @@ export default function OrderTrackingDetailPage() {
           </div>
         </div>
       )}
+
+      <ConfirmModal
+        open={cancelModalOpen}
+        title="Cancel This Order?"
+        description="Are you sure you want to cancel this order? Any reserved product stock will be released back to inventory."
+        confirmLabel="Yes, Cancel Order"
+        variant="danger"
+        loading={cancelling}
+        onConfirm={confirmCancelOrder}
+        onCancel={() => setCancelModalOpen(false)}
+      />
     </div>
   );
 }

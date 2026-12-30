@@ -148,12 +148,12 @@ export default function AdminDashboardPage() {
             <table className="w-full text-left text-xs">
               <thead>
                 <tr className="border-b border-slate-100 dark:border-slate-800 text-slate-400 dark:text-slate-500 font-semibold uppercase tracking-wider">
-                  <th className="pb-3">Reference</th>
-                  <th className="pb-3">Type</th>
-                  <th className="pb-3">Amount</th>
-                  <th className="pb-3">Status</th>
-                  <th className="pb-3">Payment</th>
-                  <th className="pb-3 text-right">Action</th>
+                  <th className="pb-3 pr-3 whitespace-nowrap">Reference</th>
+                  <th className="pb-3 px-2 whitespace-nowrap">Type</th>
+                  <th className="pb-3 px-2 whitespace-nowrap">Amount</th>
+                  <th className="pb-3 px-2 whitespace-nowrap">Status</th>
+                  <th className="pb-3 px-2 whitespace-nowrap">Payment</th>
+                  <th className="pb-3 pl-2 text-right whitespace-nowrap">Action</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -167,21 +167,21 @@ export default function AdminDashboardPage() {
                 )}
                 {data?.recentOrders?.map((ord: any) => (
                   <tr key={ord.id} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/40">
-                    <td className="py-3 font-mono font-bold text-slate-900 dark:text-white">
+                    <td className="py-3 pr-3 font-mono font-bold text-slate-900 dark:text-white whitespace-nowrap">
                       {ord.orderReference}
                     </td>
-                    <td className="py-3 capitalize text-slate-600 dark:text-slate-300">
+                    <td className="py-3 px-2 capitalize text-slate-600 dark:text-slate-300 whitespace-nowrap">
                       {ord.orderType.replace(/_/g, " ")}
                     </td>
-                    <td className="py-3 font-bold text-slate-900 dark:text-white">
+                    <td className="py-3 px-2 font-bold text-slate-900 dark:text-white whitespace-nowrap">
                       {formatINR(ord.totalAmount)}
                     </td>
-                    <td className="py-3">
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold capitalize bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200">
+                    <td className="py-3 px-2">
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold capitalize whitespace-nowrap bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200">
                         {ord.orderStatus.replace(/_/g, " ")}
                       </span>
                     </td>
-                    <td className="py-3">
+                    <td className="py-3 px-2 whitespace-nowrap">
                       <span
                         className={`font-semibold capitalize ${
                           ord.paymentStatus === "paid"
@@ -189,10 +189,10 @@ export default function AdminDashboardPage() {
                             : "text-amber-700 dark:text-amber-400"
                         }`}
                       >
-                        {ord.paymentStatus}
+                        {(ord.paymentStatus || "unpaid").replace(/_/g, " ")}
                       </span>
                     </td>
-                    <td className="py-3 text-right">
+                    <td className="py-3 pl-2 text-right whitespace-nowrap">
                       <Link
                         href={`/admin/orders/${ord.id}`}
                         className="text-purple-600 dark:text-purple-400 hover:underline font-semibold"
@@ -225,17 +225,17 @@ export default function AdminDashboardPage() {
                 {data?.lowStockProducts?.map((prod: any) => (
                   <div
                     key={prod.id}
-                    className="flex justify-between items-center p-2.5 rounded-xl bg-amber-50/60 dark:bg-amber-950/40 border border-amber-200/60 dark:border-amber-900/60"
+                    className="flex justify-between items-center gap-2 p-2.5 rounded-xl bg-amber-50/60 dark:bg-amber-950/40 border border-amber-200/60 dark:border-amber-900/60"
                   >
-                    <div className="truncate pr-2">
+                    <div className="min-w-0 flex-1 pr-1">
                       <p className="font-bold text-slate-900 dark:text-white truncate">
                         {prod.name}
                       </p>
-                      <p className="text-[10px] font-mono text-slate-500 dark:text-slate-400">
+                      <p className="text-[10px] font-mono text-slate-500 dark:text-slate-400 truncate">
                         SKU: {prod.sku}
                       </p>
                     </div>
-                    <span className="px-2 py-0.5 rounded font-extrabold text-amber-900 dark:text-amber-200 bg-amber-200/80 dark:bg-amber-900/80 shrink-0">
+                    <span className="px-2 py-0.5 rounded font-extrabold text-amber-900 dark:text-amber-200 bg-amber-200/80 dark:bg-amber-900/80 whitespace-nowrap shrink-0">
                       {prod.stockQuantity} Left
                     </span>
                   </div>

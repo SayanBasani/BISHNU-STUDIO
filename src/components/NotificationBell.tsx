@@ -107,6 +107,16 @@ export function clearNotificationCache(scope?: "customer" | "admin") {
   }
 }
 
+export function notifyNotificationsUpdated(scope: "customer" | "admin") {
+  clearNotificationCache(scope);
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(
+      new CustomEvent("notifications:updated", { detail: { scope } })
+    );
+  }
+  void executeSharedFetch(scope);
+}
+
 async function executeSharedFetch(scope: "customer" | "admin"): Promise<{ items: NotificationItem[]; unreadCount: number } | null> {
   if (authUnauthorized[scope]) {
     return null;
@@ -301,10 +311,7 @@ export default function NotificationBell({
   };
 
   // Keep position pinned to anchor on window resize or scroll
-  const useIsomorphicLayoutEffect =
-    typeof window !== "undefined" ? React.useLayoutEffect : React.useEffect;
-
-  useIsomorphicLayoutEffect(() => {
+  useEffect(() => {
     if (!isOpen) return;
 
     const syncPos = () => {
@@ -348,8 +355,18 @@ export default function NotificationBell({
 
     sharedListeners[scope]?.add(handleSharedUpdate);
 
+    const handleCustomSync = (event: Event) => {
+      const detail = (event as CustomEvent<{ scope?: string }>).detail;
+      if (!detail?.scope || detail.scope === scope) {
+        clearNotificationCache(scope);
+        void executeSharedFetch(scope);
+      }
+    };
+    window.addEventListener("notifications:updated", handleCustomSync);
+
     return () => {
       sharedListeners[scope]?.delete(handleSharedUpdate);
+      window.removeEventListener("notifications:updated", handleCustomSync);
     };
   }, [scope]);
 
@@ -523,7 +540,7 @@ export default function NotificationBell({
         <Bell className="w-4 h-4 sm:w-5 sm:h-5 transition-transform duration-200 group-hover:scale-105" />
 
         {unreadCount > 0 && (
-          <span className="absolute -top-1 -right-1 flex h-4 min-w-4 px-1 items-center justify-center rounded-full bg-red-600 text-[10px] font-bold text-white shadow-xs animate-in zoom-in-75 duration-200">
+          <span className="absolute -top-0.5 -right-0.5 z-10 flex h-4 min-w-4 px-1 items-center justify-center rounded-full bg-red-600 text-[10px] font-bold text-white shadow-xs ring-2 ring-white dark:ring-slate-900 animate-in zoom-in-75 duration-200 pointer-events-none">
             {unreadCount > 9 ? "9+" : unreadCount}
           </span>
         )}

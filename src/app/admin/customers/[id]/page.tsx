@@ -4,7 +4,7 @@ import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
-import { formatINR, formatDate } from "@/lib/utils";
+import { formatINR, formatDate, formatLandmark } from "@/lib/utils";
 import UserAvatar from "@/components/ui/UserAvatar";
 import {
   User,
@@ -450,7 +450,7 @@ export default function AdminCustomerDetailPage() {
                       </p>
                       <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
                         {addr.houseBuilding}, {addr.streetLocality}
-                        {addr.landmark ? `, Near ${addr.landmark}` : ""}
+                        {formatLandmark(addr.landmark) ? `, ${formatLandmark(addr.landmark)}` : ""}
                         <br />
                         {addr.cityTown}, {addr.state} -{" "}
                         <strong className="text-slate-800 dark:text-slate-200 font-mono">{addr.pinCode}</strong>

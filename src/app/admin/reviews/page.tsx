@@ -158,15 +158,15 @@ export default function AdminReviewsPage() {
         <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider">
+              <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider text-[11px]">
                 <tr>
-                  <th className="py-3 px-4">Product</th>
-                  <th className="py-3 px-4">Customer</th>
-                  <th className="py-3 px-4">Rating</th>
-                  <th className="py-3 px-4">Review Content</th>
-                  <th className="py-3 px-4">Verified</th>
-                  <th className="py-3 px-4">Status</th>
-                  <th className="py-3 px-4 text-right">Moderation</th>
+                  <th className="py-3 px-2.5">Product</th>
+                  <th className="py-3 px-2.5">Customer</th>
+                  <th className="py-3 px-2.5">Rating</th>
+                  <th className="py-3 px-2.5">Review Content</th>
+                  <th className="py-3 px-2.5">Verified</th>
+                  <th className="py-3 px-2.5">Status</th>
+                  <th className="py-3 px-2.5 text-right">Moderation</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-slate-700 dark:text-slate-300">
@@ -176,7 +176,7 @@ export default function AdminReviewsPage() {
 
                   return (
                     <tr key={rev.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition">
-                      <td className="py-3.5 px-4 font-bold text-slate-900 dark:text-white max-w-xs">
+                      <td className="py-3 px-2.5 font-bold text-slate-900 dark:text-white max-w-[155px]">
                         <Link
                           href={`/shop/${rev.productId}`}
                           target="_blank"
@@ -185,19 +185,19 @@ export default function AdminReviewsPage() {
                           <span className="truncate">{rev.product?.name}</span>
                           <ExternalLink className="w-3 h-3 shrink-0 opacity-50" />
                         </Link>
-                        <span className="text-[10px] font-mono text-slate-400 block">
+                        <span className="text-[10px] font-mono text-slate-400 block truncate">
                           SKU: {rev.product?.sku}
                         </span>
                       </td>
 
-                      <td className="py-3.5 px-4">
-                        <p className="font-semibold text-slate-800 dark:text-slate-200">
+                      <td className="py-3 px-2.5 max-w-[145px]">
+                        <p className="font-semibold text-slate-800 dark:text-slate-200 truncate">
                           {rev.user?.fullName}
                         </p>
-                        <p className="text-[10px] text-slate-400 font-mono">{rev.user?.email}</p>
+                        <p className="text-[10px] text-slate-400 font-mono break-all">{rev.user?.email}</p>
                       </td>
 
-                      <td className="py-3.5 px-4">
+                      <td className="py-3 px-2.5 whitespace-nowrap">
                         <div className="flex items-center text-amber-400">
                           {[1, 2, 3, 4, 5].map((star) => (
                             <Star
@@ -211,20 +211,23 @@ export default function AdminReviewsPage() {
                           ))}
                         </div>
                         <span className="text-[10px] text-slate-400 font-mono">
-                          {formatDate(rev.createdAt)}
+                          {new Date(rev.createdAt).toLocaleDateString("en-IN", {
+                            day: "2-digit",
+                            month: "short",
+                          })}
                         </span>
                       </td>
 
-                      <td className="py-3.5 px-4 max-w-sm">
+                      <td className="py-3 px-2.5 max-w-[205px]">
                         {rev.reviewTitle && (
-                          <strong className="block text-slate-900 dark:text-white mb-0.5">
+                          <strong className="block text-slate-900 dark:text-white mb-0.5 truncate">
                             {rev.reviewTitle}
                           </strong>
                         )}
                         <p className="line-clamp-2 text-slate-600 dark:text-slate-300">{rev.reviewText}</p>
                       </td>
 
-                      <td className="py-3.5 px-4">
+                      <td className="py-3 px-2.5 whitespace-nowrap">
                         {rev.isVerifiedPurchase ? (
                           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300">
                             <ShieldCheck className="w-3 h-3" /> Verified
@@ -234,7 +237,7 @@ export default function AdminReviewsPage() {
                         )}
                       </td>
 
-                      <td className="py-3.5 px-4">
+                      <td className="py-3 px-2.5 whitespace-nowrap">
                         <span
                           className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
                             isHidden
@@ -246,7 +249,7 @@ export default function AdminReviewsPage() {
                         </span>
                       </td>
 
-                      <td className="py-3.5 px-4 text-right">
+                      <td className="py-3 px-2.5 text-right whitespace-nowrap">
                         <button
                           type="button"
                           disabled={isLoading}

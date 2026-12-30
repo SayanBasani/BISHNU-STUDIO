@@ -7,6 +7,7 @@ import {
   calculateProductItemPrice,
 } from "@/lib/pricing";
 import { z } from "zod";
+import { safeApiError } from "@/lib/errors";
 
 const calculateSchema = z.object({
   serviceType: z.enum([
@@ -16,7 +17,7 @@ const calculateSchema = z.object({
     "photo_print",
     "product",
   ]),
-  payload: z.record(z.any()),
+  payload: z.record(z.string(), z.any()),
 });
 
 export async function POST(req: NextRequest) {
@@ -25,7 +26,7 @@ export async function POST(req: NextRequest) {
     const validation = calculateSchema.safeParse(body);
     if (!validation.success) {
       return NextResponse.json(
-        { error: validation.error.errors[0].message },
+        { error: validation.error.issues[0].message },
         { status: 400 }
       );
     }
@@ -79,9 +80,14 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ success: true, ...result });
   } catch (error: any) {
-    return NextResponse.json(
-      { error: error?.message || "Price calculation failed." },
-      { status: 400 }
-    );
+    return safeApiError(error, "Price calculation failed.", {
+      context: "Pricing Calculate",
+      allowMessagePatterns: [
+        /^Product .+ not found/i,
+        /^Insufficient stock/i,
+        /^Product is currently unavailable/i,
+        /^Invalid /i,
+      ],
+    });
   }
 }

@@ -3,10 +3,10 @@ import { getAuthSession } from "@/lib/auth";
 import { db } from "@/db";
 import { productCategories, products } from "@/db/schema";
 import { logAuditEvent } from "@/lib/audit";
-import { recordMutationIfInFallback } from "@/lib/db-sync";
 import { eq, asc } from "drizzle-orm";
 import { z } from "zod";
 import crypto from "crypto";
+import { safeApiError } from "@/lib/errors";
 
 export const dynamic = "force-dynamic";
 
@@ -57,7 +57,7 @@ export async function POST(req: NextRequest) {
     const validation = categorySchema.safeParse(body);
     if (!validation.success) {
       return NextResponse.json(
-        { error: validation.error.errors[0].message },
+        { error: validation.error.issues[0].message },
         { status: 400 }
       );
     }
@@ -74,19 +74,6 @@ export async function POST(req: NextRequest) {
       sortOrder,
     });
 
-    await recordMutationIfInFallback(db, {
-      entityType: "product_categories",
-      entityId: newId,
-      operation: "INSERT",
-      payload: {
-        id: newId,
-        name: name.trim(),
-        slug: cleanSlug,
-        description: description?.trim() || null,
-        sortOrder,
-      },
-    });
-
     await logAuditEvent({
       userId: auth.user.id,
       action: "create_category",
@@ -100,10 +87,8 @@ export async function POST(req: NextRequest) {
       message: "Category created successfully",
     });
   } catch (error: any) {
-    console.error("Create category error:", error);
-    return NextResponse.json(
-      { error: error?.message || "Failed to create category." },
-      { status: 500 }
-    );
+    return safeApiError(error, "Failed to create category.", {
+      context: "Create Category",
+    });
   }
 }

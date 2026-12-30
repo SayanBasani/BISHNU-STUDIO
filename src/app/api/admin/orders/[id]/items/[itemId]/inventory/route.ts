@@ -4,14 +4,15 @@ import { db } from "@/db";
 import { orders, orderItems, products } from "@/db/schema";
 import { eq, and } from "drizzle-orm";
 import { createRequestTimer } from "@/lib/perf";
+import { safeApiError } from "@/lib/errors";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(
   req: NextRequest,
-  { params }: { params: { id: string; itemId: string } }
+  { params }: { params: Promise<{ id: string; itemId: string }> }
 ) {
-  const { id: orderId, itemId } = params;
+  const { id: orderId, itemId } = await params;
   const timer = createRequestTimer(
     req,
     `/api/admin/orders/${orderId}/items/${itemId}/inventory`
@@ -133,12 +134,10 @@ export async function GET(
       })
     );
   } catch (error: any) {
-    console.error("Failed to fetch inventory item details:", error);
     return timer.finish(
-      NextResponse.json(
-        { error: "Failed to fetch inventory details: " + (error.message || "Unknown error") },
-        { status: 500 }
-      )
+      safeApiError(error, "Failed to fetch inventory details.", {
+        context: "Admin Inventory Item GET",
+      })
     );
   }
 }

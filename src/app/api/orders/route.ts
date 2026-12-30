@@ -19,7 +19,8 @@ import { generateOrderReference } from "@/lib/utils";
 import { logAuditEvent } from "@/lib/audit";
 import { recordOrderEvent } from "@/lib/order-timeline";
 import { getShopSettings } from "@/lib/settings";
-import { recordMutationIfInFallback } from "@/lib/db-sync";
+import { TransactionDomainError, mapTransactionErrorToResponse } from "@/lib/tx";
+import { safeApiError } from "@/lib/errors";
 import { eq, desc, inArray, and, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import crypto from "crypto";
@@ -38,7 +39,7 @@ const orderItemSchema = z.object({
   productId: z.string().optional(),
   serviceId: z.string().optional(),
   quantity: z.number().int().min(1),
-  configuration: z.record(z.any()),
+  configuration: z.record(z.string(), z.any()),
   specialInstructions: z.string().optional(),
   fileIds: z.array(z.string()).optional(),
 });
@@ -77,7 +78,7 @@ export async function POST(req: NextRequest) {
     const validation = createOrderSchema.safeParse(body);
     if (!validation.success) {
       return NextResponse.json(
-        { error: validation.error.errors[0].message },
+        { error: validation.error.issues[0].message },
         { status: 400 }
       );
     }
@@ -161,53 +162,88 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    // Recalculate every single item on the server
+    // Validate required product identifiers before starting DB transaction
     for (const item of mergedInputItems) {
-      const itemId = `itm_${crypto.randomUUID()}`;
-      let unitPrice = 0;
-      let totalPrice = 0;
-      let pageCount = 1;
-      let resolvedServiceId = item.serviceId;
-      let snapshottedProduct: { name: string; sku?: string | null; imageUrl?: string | null } | null = null;
+      if (item.itemType === "product" && !item.productId) {
+        return NextResponse.json(
+          { error: "Product identifier is required for shop items." },
+          { status: 400 }
+        );
+      }
+    }
 
-      if (item.itemType === "product") {
-        if (!item.productId) {
-          return NextResponse.json(
-            { error: "Product identifier is required for shop items." },
-            { status: 400 }
+    const txResult = await db.transaction(async (tx) => {
+      // Lock & atomically decrement product stock in deterministic productId order to avoid deadlocks
+      const productCalcMap = new Map<
+        string,
+        Awaited<ReturnType<typeof calculateProductItemPrice>>
+      >();
+      const sortedProductItems = mergedInputItems
+        .filter(
+          (i): i is typeof i & { productId: string } =>
+            i.itemType === "product" && Boolean(i.productId)
+        )
+        .sort((a, b) => a.productId.localeCompare(b.productId));
+
+      for (const pItem of sortedProductItems) {
+        let calc: Awaited<ReturnType<typeof calculateProductItemPrice>>;
+        try {
+          calc = await calculateProductItemPrice(
+            pItem.productId,
+            pItem.quantity,
+            tx
+          );
+        } catch (calcErr: any) {
+          throw new TransactionDomainError(
+            400,
+            calcErr?.message || "Product is unavailable or has insufficient stock."
           );
         }
-        const calc = await calculateProductItemPrice(
-          item.productId,
-          item.quantity
-        );
-        unitPrice = calc.unitPrice;
-        totalPrice = calc.totalPrice;
-        snapshottedProduct = {
-          name: calc.product.name,
-          sku: calc.product.sku,
-          imageUrl: calc.product.imageUrl,
-        };
 
-        // Decrement product inventory
-        await db
+        const decremented = await tx
           .update(products)
           .set({
-            stockQuantity: calc.product.stockQuantity - item.quantity,
+            stockQuantity: sql`${products.stockQuantity} - ${pItem.quantity}`,
             updatedAt: Date.now(),
           })
-          .where(eq(products.id, item.productId));
+          .where(
+            and(
+              eq(products.id, pItem.productId),
+              eq(products.isAvailable, true),
+              sql`${products.stockQuantity} >= ${pItem.quantity}`
+            )
+          )
+          .returning({ id: products.id, stockQuantity: products.stockQuantity });
 
-        await recordMutationIfInFallback(db, {
-          entityType: "products",
-          entityId: item.productId,
-          operation: "UPDATE",
-          payload: {
-            stockQuantity: calc.product.stockQuantity - item.quantity,
-            updatedAt: Date.now(),
-          },
-        });
-      } else if (item.itemType === "pvc_card") {
+        if (decremented.length === 0) {
+          throw new TransactionDomainError(
+            400,
+            `Insufficient stock for "${calc.product.name}". Only ${calc.product.stockQuantity} unit(s) available.`
+          );
+        }
+
+        productCalcMap.set(pItem.productId, calc);
+      }
+
+      // Recalculate every single item on the server
+      for (const item of mergedInputItems) {
+        const itemId = `itm_${crypto.randomUUID()}`;
+        let unitPrice = 0;
+        let totalPrice = 0;
+        let pageCount = 1;
+        let resolvedServiceId = item.serviceId;
+        let snapshottedProduct: { name: string; sku?: string | null; imageUrl?: string | null } | null = null;
+
+        if (item.itemType === "product") {
+          const calc = productCalcMap.get(item.productId!)!;
+          unitPrice = calc.unitPrice;
+          totalPrice = calc.totalPrice;
+          snapshottedProduct = {
+            name: calc.product.name,
+            sku: calc.product.sku,
+            imageUrl: calc.product.imageUrl,
+          };
+        } else if (item.itemType === "pvc_card") {
         resolvedServiceId = "srv_pvc";
         const calc = await calculatePvcPrice({
           documentType: item.configuration.documentType || "aadhaar",
@@ -306,91 +342,83 @@ export async function POST(req: NextRequest) {
         ? "shopping"
         : "print_service";
 
-    // Insert Order record
-    const orderData = {
-      id: orderId,
-      orderReference,
-      customerId: auth.user.id,
-      orderType: orderType as any,
-      subtotal: calculatedSubtotal,
-      discount: 0,
-      additionalCharges: deliveryCharge,
-      totalAmount: finalTotal,
-      paymentStatus: initialPaymentStatus as any,
-      paymentMethod: paymentMethod as any,
-      orderStatus: "pending" as any,
-      deliveryType: deliveryType as any,
-      orderNotes: orderNotes || null,
-      shippingAddressJson: shippingAddress
-        ? JSON.stringify(shippingAddress)
-        : null,
-    };
-    await db.insert(orders).values(orderData);
-    await recordMutationIfInFallback(db, {
-      entityType: "orders",
-      entityId: orderId,
-      operation: "INSERT",
-      payload: orderData,
-    });
-
-    // Insert Order Items and Link Uploaded Files
-    for (const item of verifiedItems) {
-      const itemData = {
-        id: item.id,
-        orderId,
-        itemType: item.itemType as any,
-        productId: item.productId || null,
-        serviceId: item.serviceId || null,
-        configurationJson: item.configurationJson,
-        quantity: item.quantity,
-        pageCount: item.pageCount,
-        unitPriceSnapshot: item.unitPriceSnapshot,
-        totalPriceSnapshot: item.totalPriceSnapshot,
-        specialInstructions: item.specialInstructions || null,
+      // Insert Order record
+      const orderData = {
+        id: orderId,
+        orderReference,
+        customerId: auth.user.id,
+        orderType: orderType as any,
+        subtotal: calculatedSubtotal,
+        discount: 0,
+        additionalCharges: deliveryCharge,
+        totalAmount: finalTotal,
+        paymentStatus: initialPaymentStatus as any,
+        paymentMethod: paymentMethod as any,
+        orderStatus: "pending" as any,
+        deliveryType: deliveryType as any,
+        orderNotes: orderNotes || null,
+        shippingAddressJson: shippingAddress
+          ? JSON.stringify(shippingAddress)
+          : null,
       };
-      await db.insert(orderItems).values(itemData);
-      await recordMutationIfInFallback(db, {
-        entityType: "order_items",
-        entityId: item.id,
-        operation: "INSERT",
-        payload: itemData,
-      });
+      await tx.insert(orders).values(orderData);
 
-      // Link any files associated with this item
-      if (item.fileIds && item.fileIds.length > 0) {
-        for (const fId of item.fileIds) {
-          await db
-            .update(orderFiles)
-            .set({
-              orderId,
-              orderItemId: item.id,
-            })
-            .where(eq(orderFiles.id, fId));
-          await recordMutationIfInFallback(db, {
-            entityType: "order_files",
-            entityId: fId,
-            operation: "UPDATE",
-            payload: { orderId, orderItemId: item.id },
-          });
+      // Insert Order Items and Link Uploaded Files
+      for (const item of verifiedItems) {
+        const itemData = {
+          id: item.id,
+          orderId,
+          itemType: item.itemType as any,
+          productId: item.productId || null,
+          serviceId: item.serviceId || null,
+          configurationJson: item.configurationJson,
+          quantity: item.quantity,
+          pageCount: item.pageCount,
+          unitPriceSnapshot: item.unitPriceSnapshot,
+          totalPriceSnapshot: item.totalPriceSnapshot,
+          specialInstructions: item.specialInstructions || null,
+        };
+        await tx.insert(orderItems).values(itemData);
+
+        // Link any files associated with this item
+        if (item.fileIds && item.fileIds.length > 0) {
+          for (const fId of item.fileIds) {
+            await tx
+              .update(orderFiles)
+              .set({
+                orderId,
+                orderItemId: item.id,
+              })
+              .where(eq(orderFiles.id, fId));
+          }
         }
       }
-    }
 
-    // Record initial order timeline event
-    await recordOrderEvent({
-      orderId,
-      previousStatus: null,
-      newStatus: "pending",
-      previousPaymentStatus: null,
-      newPaymentStatus: initialPaymentStatus,
-      changedByUserId: auth.user.id,
-      actorRole: "customer",
-      customerMessage:
-        paymentMethod === "upi_mock"
-          ? "Order created. Please complete UPI payment and submit transaction reference."
-          : "Order created with Cash on Collection.",
-      internalNote: `Order ${orderReference} created via ${paymentMethod}. Total: ₹${finalTotal}. Payment status: unpaid.`,
+      // Record initial order timeline event
+      await recordOrderEvent({
+        orderId,
+        previousStatus: null,
+        newStatus: "pending",
+        previousPaymentStatus: null,
+        newPaymentStatus: initialPaymentStatus,
+        changedByUserId: auth.user.id,
+        actorRole: "customer",
+        customerMessage:
+          paymentMethod === "upi_mock"
+            ? "Order created. Please complete UPI payment and submit transaction reference."
+            : "Order created with Cash on Collection.",
+        internalNote: `Order ${orderReference} created via ${paymentMethod}. Total: ₹${finalTotal}. Payment status: unpaid.`,
+        dbClient: tx,
+      });
+
+      return {
+        finalTotal,
+        initialPaymentStatus,
+        verifiedItemCount: verifiedItems.length,
+      };
     });
+
+    const { finalTotal, initialPaymentStatus, verifiedItemCount } = txResult;
 
     await logAuditEvent({
       userId: auth.user.id,
@@ -400,7 +428,7 @@ export async function POST(req: NextRequest) {
       details: {
         orderReference,
         totalAmount: finalTotal,
-        itemCount: verifiedItems.length,
+        itemCount: verifiedItemCount,
       },
     });
 
@@ -447,11 +475,11 @@ export async function POST(req: NextRequest) {
       paymentStatus: initialPaymentStatus,
     });
   } catch (error: any) {
-    console.error("Order creation error:", error);
-    return NextResponse.json(
-      { error: error?.message || "Failed to place order." },
-      { status: 500 }
-    );
+    const mapped = mapTransactionErrorToResponse(error, "Failed to place order.");
+    if (mapped) return mapped;
+    return safeApiError(error, "Failed to place order.", {
+      context: "Order Creation",
+    });
   }
 }
 

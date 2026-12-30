@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getAuthSession } from "@/lib/auth";
 import { getDeveloperProfile, updateDeveloperProfile } from "@/lib/settings";
 import { z } from "zod";
+import { safeApiError } from "@/lib/errors";
 
 export const dynamic = "force-dynamic";
 
@@ -85,7 +86,7 @@ export async function PUT(req: NextRequest) {
     const validation = developerProfileUpdateSchema.safeParse(body);
     if (!validation.success) {
       return NextResponse.json(
-        { error: validation.error.errors[0].message },
+        { error: validation.error.issues[0].message },
         { status: 400 }
       );
     }
@@ -98,10 +99,8 @@ export async function PUT(req: NextRequest) {
       profile: updated,
     });
   } catch (error: any) {
-    console.error("Admin update developer profile error:", error);
-    return NextResponse.json(
-      { error: error?.message || "Failed to update developer profile." },
-      { status: 500 }
-    );
+    return safeApiError(error, "Failed to update developer profile.", {
+      context: "Admin Update Developer Profile",
+    });
   }
 }

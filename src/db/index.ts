@@ -1,67 +1,82 @@
-import { sql } from "drizzle-orm";
-import type { LibSQLDatabase } from "drizzle-orm/libsql";
-import { getDatabaseProviderManager, MaintenanceModeError } from "../lib/db-provider";
+import type { NodePgDatabase } from "drizzle-orm/node-postgres";
+import {
+  getDatabaseProviderManager,
+  MaintenanceModeError,
+  type ActiveDatabaseProvider,
+} from "../lib/db-provider";
 import * as schema from "./schema";
-
-// Ensure local environment files (.env.local, .env) are loaded in non-Next CLI/test contexts
-if (!process.env.DATABASE_URL && typeof window === "undefined") {
-  try {
-    const { loadEnvConfig } = require("@next/env");
-    loadEnvConfig(process.cwd());
-  } catch (e) {
-    // Ignore if @next/env is unavailable
-  }
-}
 
 const manager = getDatabaseProviderManager();
 
-// Dynamic proxy delegating all query builder calls to the active provider
+const MAINTENANCE_BLOCKED_METHODS = new Set<PropertyKey>([
+  "insert",
+  "update",
+  "delete",
+  "transaction",
+  "execute",
+  "run",
+  "batch",
+]);
+
+// Dynamic proxy delegating all PostgreSQL queries to the active provider
+// (Neon Serverless in production, Local PostgreSQL in dev/test)
 const dbProxy = new Proxy({} as any, {
   get(_target, prop, receiver) {
     const activeDb = manager.getActiveDb();
     const value = Reflect.get(activeDb, prop, receiver);
     if (typeof value === "function") {
       return function (...args: any[]) {
-        // Enforce maintenance mode write-blocking
-        if (prop === "insert" || prop === "update" || prop === "delete" || prop === "transaction") {
+        if (MAINTENANCE_BLOCKED_METHODS.has(prop)) {
           manager.assertWritableDatabase();
         }
         return value.apply(activeDb, args);
+      };
+    }
+    if (
+      MAINTENANCE_BLOCKED_METHODS.has(prop) &&
+      manager.getOperatingMode() === "maintenance"
+    ) {
+      return function () {
+        manager.assertWritableDatabase();
       };
     }
     return value;
   },
 });
 
-export const db = dbProxy as LibSQLDatabase<typeof schema>;
-export { schema };
+export const db = dbProxy as NodePgDatabase<typeof schema>;
+export { schema, MaintenanceModeError };
 
-// Compatibility with existing code checking isPostgres
-const dbUrl = process.env.DATABASE_URL || "";
-export const isPostgres = dbUrl.startsWith("postgres://") || dbUrl.startsWith("postgresql://");
+// Unified PostgreSQL architecture: always true
+export const isPostgres = true;
 
 export function getIsPostgres(): boolean {
-  return manager.isCurrentProviderPostgres();
+  return true;
+}
+
+export function getActiveDatabaseEngine(): ActiveDatabaseProvider {
+  return manager.getControlPlaneState().activeProvider;
 }
 
 /**
- * Health check & readiness function for the active database.
- * Confirms connectivity with a lightweight ping query without revealing secrets or credentials.
+ * Health check & readiness function for the active PostgreSQL database.
+ * Confirms connectivity with a lightweight ping query without exposing credentials.
  */
 export async function checkDatabaseReadiness(): Promise<{
   ok: boolean;
-  provider: "neon-postgres" | "local-sqlite";
+  provider: ActiveDatabaseProvider;
   latencyMs: number;
   error?: string;
 }> {
-  const isPg = manager.isCurrentProviderPostgres();
-  const health = isPg
-    ? await manager.checkPrimaryHealth(true)
-    : await manager.checkFallbackHealth(true);
+  const active = manager.getControlPlaneState().activeProvider;
+  const health =
+    active === "neon-postgres"
+      ? await manager.checkPrimaryHealth(true)
+      : await manager.checkFallbackHealth(true);
 
   return {
     ok: health.status === "healthy",
-    provider: isPg ? "neon-postgres" : "local-sqlite",
+    provider: active,
     latencyMs: health.latencyMs,
     error: health.error,
   };

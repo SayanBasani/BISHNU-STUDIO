@@ -4,12 +4,14 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
+import { useShopSettings } from "@/context/ShopSettingsContext";
 import { Printer, AlertCircle, Loader2 } from "lucide-react";
 import PasswordInput from "@/components/ui/PasswordInput";
 
 export default function RegisterPage() {
   const router = useRouter();
   const { refreshUser } = useAuth();
+  const { shop } = useShopSettings();
 
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
@@ -80,19 +82,25 @@ export default function RegisterPage() {
             Create Customer Account
           </h2>
           <p className="text-xs text-gray-500 dark:text-gray-400">
-            Join Bishnu Studio for seamless online document printing and tracking
+            Join {shop.shopName} for seamless online document printing and tracking
           </p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
+              <label
+                htmlFor="register-full-name"
+                className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1"
+              >
                 Full Name <span className="text-red-500">*</span>
               </label>
               <input
+                id="register-full-name"
+                name="fullName"
                 type="text"
                 required
+                autoComplete="name"
                 placeholder="e.g. Rahul Sen"
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
@@ -101,12 +109,18 @@ export default function RegisterPage() {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
+              <label
+                htmlFor="register-phone"
+                className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1"
+              >
                 Mobile Number (10 Digits) <span className="text-red-500">*</span>
               </label>
               <input
+                id="register-phone"
+                name="phone"
                 type="tel"
                 required
+                autoComplete="tel"
                 maxLength={10}
                 placeholder="9876543210"
                 value={phone}
@@ -118,12 +132,18 @@ export default function RegisterPage() {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
+              <label
+                htmlFor="register-email"
+                className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1"
+              >
                 Email Address <span className="text-red-500">*</span>
               </label>
               <input
+                id="register-email"
+                name="email"
                 type="email"
                 required
+                autoComplete="email"
                 placeholder="rahul@example.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
@@ -132,10 +152,15 @@ export default function RegisterPage() {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
+              <label
+                htmlFor="register-password"
+                className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1"
+              >
                 Password (min 6 characters) <span className="text-red-500">*</span>
               </label>
               <PasswordInput
+                id="register-password"
+                name="password"
                 required
                 minLength={6}
                 placeholder="••••••••"
@@ -156,6 +181,10 @@ export default function RegisterPage() {
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <input
+                  id="register-house-building"
+                  name="houseBuilding"
+                  aria-label="House, Flat, or Building"
+                  autoComplete="address-line1"
                   type="text"
                   placeholder="House / Flat / Building"
                   value={houseBuilding}
@@ -165,6 +194,10 @@ export default function RegisterPage() {
               </div>
               <div>
                 <input
+                  id="register-street-locality"
+                  name="streetLocality"
+                  aria-label="Street or Locality"
+                  autoComplete="address-line2"
                   type="text"
                   placeholder="Street / Locality"
                   value={streetLocality}
@@ -177,6 +210,10 @@ export default function RegisterPage() {
             <div className="grid grid-cols-3 gap-3">
               <div>
                 <input
+                  id="register-city"
+                  name="cityTown"
+                  aria-label="City or Town"
+                  autoComplete="address-level2"
                   type="text"
                   placeholder="City / Town"
                   value={cityTown}
@@ -186,6 +223,10 @@ export default function RegisterPage() {
               </div>
               <div>
                 <input
+                  id="register-state"
+                  name="state"
+                  aria-label="State"
+                  autoComplete="address-level1"
                   type="text"
                   placeholder="State"
                   value={state}
@@ -195,6 +236,10 @@ export default function RegisterPage() {
               </div>
               <div>
                 <input
+                  id="register-pincode"
+                  name="pinCode"
+                  aria-label="PIN Code"
+                  autoComplete="postal-code"
                   type="text"
                   maxLength={6}
                   placeholder="PIN Code"

@@ -5,7 +5,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCart } from "@/context/CartContext";
 import { useAuth } from "@/context/AuthContext";
-import { formatINR } from "@/lib/utils";
+import { useShopSettings } from "@/context/ShopSettingsContext";
+import { formatINR, formatLandmark } from "@/lib/utils";
 import {
   ShoppingBag,
   Store,
@@ -78,23 +79,23 @@ export default function CheckoutPage() {
   const [error, setError] = useState<string | null>(null);
 
   // Store availability & business branding
-  const [isStoreOpen, setIsStoreOpen] = useState(true);
-  const [closedMessage, setClosedMessage] = useState<string | null>(null);
-  const [checkoutBrandName, setCheckoutBrandName] = useState("Bishnu Studio");
+  const { shop, refreshShopSettings } = useShopSettings();
+  const [isStoreOpen, setIsStoreOpen] = useState<boolean>(() =>
+    shop.isOpen !== undefined ? Boolean(shop.isOpen) : true
+  );
+  const [closedMessage, setClosedMessage] = useState<string | null>(
+    () => shop.closedMessage || null
+  );
+  const checkoutBrandName = shop.shopName || "Bishnu Studio";
 
   useEffect(() => {
-    fetch("/api/settings/shop")
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        const payload = data?.settings || data?.shop;
-        if (payload) {
-          if (payload.isOpen !== undefined) setIsStoreOpen(Boolean(payload.isOpen));
-          if (payload.closedMessage) setClosedMessage(payload.closedMessage);
-          if (payload.shopName) setCheckoutBrandName(payload.shopName);
-        }
-      })
-      .catch(() => {});
-  }, []);
+    refreshShopSettings().then((latest) => {
+      if (latest) {
+        setIsStoreOpen(Boolean(latest.isOpen));
+        setClosedMessage(latest.closedMessage || null);
+      }
+    });
+  }, [refreshShopSettings]);
 
   useEffect(() => {
     if (user) {
@@ -334,14 +335,40 @@ export default function CheckoutPage() {
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
-      <div className="space-y-1">
-        <h1 className="text-3xl font-extrabold text-gray-900 dark:text-white tracking-tight">
-          Checkout
-        </h1>
-        <p className="text-gray-500 dark:text-gray-400 text-xs">
-          Confirm delivery preferences, select shipping address, choose payment mode, and place your order.
-        </p>
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 pb-28 lg:pb-10 space-y-8">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="space-y-1">
+          <h1 className="text-3xl font-extrabold text-gray-900 dark:text-white tracking-tight">
+            Checkout
+          </h1>
+          <p className="text-gray-500 dark:text-gray-400 text-xs">
+            Confirm delivery preferences, select shipping address, choose payment mode, and place your order.
+          </p>
+        </div>
+
+        {/* Clean 3-Step Checkout Progress */}
+        <ol className="flex items-center gap-2 text-xs font-semibold" aria-label="Checkout progress">
+          <li className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
+            <span className="w-4 h-4 rounded-full bg-blue-600 text-white text-[10px] font-bold flex items-center justify-center">
+              {deliveryType === "store_pickup" || selectedAddress ? "✓" : "1"}
+            </span>
+            <span>Delivery</span>
+          </li>
+          <span className="text-slate-300 dark:text-slate-700" aria-hidden="true">/</span>
+          <li className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
+            <span className="w-4 h-4 rounded-full bg-blue-600 text-white text-[10px] font-bold flex items-center justify-center">
+              2
+            </span>
+            <span>Payment</span>
+          </li>
+          <span className="text-slate-300 dark:text-slate-700" aria-hidden="true">/</span>
+          <li className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+            <span className="w-4 h-4 rounded-full bg-slate-400 dark:bg-slate-600 text-white text-[10px] font-bold flex items-center justify-center">
+              3
+            </span>
+            <span>Confirm</span>
+          </li>
+        </ol>
       </div>
 
       {/* Store Closed Warning Banner */}
@@ -429,7 +456,7 @@ export default function CheckoutPage() {
                     </span>
                   </div>
                   <p className="text-xs text-gray-500 dark:text-gray-400">
-                    Collect at Bishnu Studio counter. <strong>FREE</strong> &bull; Same day ready
+                    Collect at {checkoutBrandName} counter. <strong>FREE</strong> &bull; Same day ready
                   </p>
                 </button>
 
@@ -556,7 +583,7 @@ export default function CheckoutPage() {
                             </div>
                             <p className="text-xs text-gray-600 dark:text-gray-300 leading-relaxed">
                               {addr.houseBuilding}, {addr.streetLocality}
-                              {addr.landmark ? `, Near ${addr.landmark}` : ""}
+                              {formatLandmark(addr.landmark) ? `, ${formatLandmark(addr.landmark)}` : ""}
                               <br />
                               {addr.cityTown}, {addr.state} -{" "}
                               <strong className="text-gray-800 dark:text-gray-200 font-mono">
@@ -642,7 +669,7 @@ export default function CheckoutPage() {
                 rows={2}
                 value={orderNotes}
                 onChange={(e) => setOrderNotes(e.target.value)}
-                placeholder="Any special handling notes, pickup time preference, or remarks for Bishnu Studio..."
+                placeholder={`Any special handling notes, pickup time preference, or remarks for ${checkoutBrandName}...`}
                 className="w-full px-3.5 py-2.5 rounded-xl input-theme text-sm"
               />
             </div>
@@ -680,12 +707,18 @@ export default function CheckoutPage() {
               {/* Price Calculation */}
               <div className="space-y-2 text-xs border-t border-gray-100 dark:border-slate-800 pt-4">
                 <div className="flex justify-between text-gray-600 dark:text-gray-300">
+                  <span>Estimated Fulfillment</span>
+                  <span className="font-semibold text-slate-800 dark:text-slate-200">
+                    {deliveryType === "store_pickup" ? "Same-day counter pickup" : "1–3 business days"}
+                  </span>
+                </div>
+                <div className="flex justify-between text-gray-600 dark:text-gray-300">
                   <span>Subtotal</span>
-                  <span className="font-mono font-medium">{formatINR(checkoutSubtotal)}</span>
+                  <span className="price-tabular font-medium">{formatINR(checkoutSubtotal)}</span>
                 </div>
                 <div className="flex justify-between text-gray-600 dark:text-gray-300">
                   <span>Delivery Charge</span>
-                  <span className="font-mono font-medium">
+                  <span className="price-tabular font-medium">
                     {deliveryCharge === 0 ? (
                       <span className="text-emerald-600 dark:text-emerald-400 font-bold">FREE</span>
                     ) : (
@@ -695,7 +728,7 @@ export default function CheckoutPage() {
                 </div>
                 <div className="flex justify-between text-base font-extrabold text-gray-900 dark:text-white border-t border-gray-200 dark:border-slate-800 pt-3">
                   <span>Total Amount</span>
-                  <span className="font-mono text-blue-600 dark:text-blue-400">{formatINR(grandTotal)}</span>
+                  <span className="price-tabular text-blue-600 dark:text-blue-400">{formatINR(grandTotal)}</span>
                 </div>
               </div>
 
@@ -709,7 +742,7 @@ export default function CheckoutPage() {
               <button
                 type="submit"
                 disabled={isSubmitting || !isStoreOpen}
-                className={`w-full py-3.5 px-4 rounded-xl font-bold text-sm shadow-lg disabled:opacity-60 transition flex items-center justify-center gap-2 ${
+                className={`w-full py-3.5 px-4 rounded-xl font-bold text-sm shadow-lg disabled:opacity-60 btn-press flex items-center justify-center gap-2 ${
                   !isStoreOpen
                     ? "bg-gray-400 dark:bg-slate-700 text-white cursor-not-allowed"
                     : "bg-blue-600 hover:bg-blue-700 text-white shadow-blue-500/25"
@@ -731,6 +764,35 @@ export default function CheckoutPage() {
                 <span>Verified by {checkoutBrandName} Secure Checkout</span>
               </div>
             </div>
+          </div>
+        </div>
+
+        {/* Mobile Sticky Place Order Bar */}
+        <div className="lg:hidden fixed inset-x-0 bottom-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 px-4 py-3 shadow-lg">
+          <div className="max-w-7xl mx-auto flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <div className="text-base font-extrabold text-slate-900 dark:text-white price-tabular leading-tight">
+                {formatINR(grandTotal)}
+              </div>
+              <div className="text-[10px] font-medium text-slate-500 dark:text-slate-400 truncate">
+                {deliveryType === "store_pickup" ? "Free counter pickup" : "Home delivery"}
+              </div>
+            </div>
+            <button
+              type="submit"
+              disabled={isSubmitting || !isStoreOpen}
+              className="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm btn-press disabled:opacity-60 flex items-center gap-1.5"
+            >
+              {isSubmitting ? (
+                <>
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" /> Placing...
+                </>
+              ) : !isStoreOpen ? (
+                "Store Closed"
+              ) : (
+                "Place Order"
+              )}
+            </button>
           </div>
         </div>
       </form>

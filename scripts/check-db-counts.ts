@@ -1,3 +1,5 @@
+import { loadEnvConfig } from "@next/env";
+loadEnvConfig(process.cwd());
 import { db } from "../src/db/index";
 import { sql } from "drizzle-orm";
 
@@ -28,10 +30,10 @@ async function count() {
     "developer_profile",
   ];
 
-  console.log("=== SQLITE DATABASE INVENTORY (./data/bishnu.db) ===");
+  console.log("=== POSTGRESQL DATABASE INVENTORY ===");
   for (const t of tables) {
     try {
-      const res: any = await db.run(sql.raw(`SELECT count(*) as count FROM ${t}`));
+      const res: any = await db.execute(sql.raw(`SELECT count(*) as count FROM ${t}`));
       const cnt = res.rows ? res.rows[0].count : (res[0]?.count ?? 0);
       console.log(`${t.padEnd(25)}: ${cnt}`);
     } catch (e: any) {

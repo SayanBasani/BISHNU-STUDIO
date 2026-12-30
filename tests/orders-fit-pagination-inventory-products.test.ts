@@ -208,9 +208,11 @@ describe("BS-ORDERS-04B: Workstream 6 - Safe Inventory Actions & Prevention of D
     "utf-8"
   );
 
-  it("should record stock deduction at checkout to prevent accidental double deductions", () => {
+  it("should record stock deduction at checkout atomically inside a database transaction", () => {
+    expect(createOrderApiSource).toContain("db.transaction");
     expect(createOrderApiSource).toContain('stockDeductionStatus: "deducted_at_checkout"');
-    expect(createOrderApiSource).toContain("stockQuantity: calc.product.stockQuantity - item.quantity");
+    expect(createOrderApiSource).toContain("sql`${products.stockQuantity} - ${pItem.quantity}`");
+    expect(createOrderApiSource).toContain("sql`${products.stockQuantity} >= ${pItem.quantity}`");
   });
 
   it("should enforce server-side idempotency in deduct-stock API", () => {

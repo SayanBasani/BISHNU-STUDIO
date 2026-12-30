@@ -29,19 +29,19 @@ import {
 } from "lucide-react";
 import NotificationBell from "@/components/NotificationBell";
 import UserAvatar from "@/components/ui/UserAvatar";
-import { fetchPublicShopSettings } from "@/lib/public-settings";
-
-let cachedNavShop: { shopName: string; logoUrl: string | null } | null = null;
+import { useShopSettings } from "@/context/ShopSettingsContext";
 
 export default function Navbar() {
   const pathname = usePathname();
   const { user, loading: authLoading, logout } = useAuth();
   const { cartCount } = useCart();
   const { theme, toggleTheme } = useTheme();
+  const { shop } = useShopSettings();
 
-  const [shopBrand, setShopBrand] = useState<{ shopName: string; logoUrl: string | null }>(
-    () => cachedNavShop || { shopName: process.env.NEXT_PUBLIC_BUSINESS_NAME || "Bishnu Studio", logoUrl: "/logo.png" }
-  );
+  const shopBrand = {
+    shopName: shop.shopName || "Bishnu Studio",
+    logoUrl: shop.logoUrl || "/logo.png",
+  };
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [userDropdownOpen, setUserDropdownOpen] = useState(false);
@@ -49,23 +49,6 @@ export default function Navbar() {
 
   const desktopDropdownRef = useRef<HTMLDivElement>(null);
   const mobileAccountRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (cachedNavShop) {
-      setShopBrand(cachedNavShop);
-      return;
-    }
-    fetchPublicShopSettings().then((payload) => {
-      if (payload?.shopName) {
-        const loaded = {
-          shopName: payload.shopName || "Bishnu Studio",
-          logoUrl: payload.logoUrl || "/logo.png",
-        };
-        cachedNavShop = loaded;
-        setShopBrand(loaded);
-      }
-    });
-  }, []);
 
   // Close menus on route change
   useEffect(() => {
@@ -142,27 +125,30 @@ export default function Navbar() {
     <>
       <header className="sticky top-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-gray-200 dark:border-slate-800 shadow-sm transition-colors">
         <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between h-16 gap-2">
+          <div className="flex items-center justify-between h-16 gap-2 lg:gap-4">
             {/* Brand Logo */}
             <Link
               href="/"
-              className="flex items-center gap-2 sm:gap-3 shrink-0 group focus:outline-none focus:ring-2 focus:ring-blue-500 rounded-xl p-1"
+              className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1 lg:flex-none lg:shrink-0 group focus:outline-none focus:ring-2 focus:ring-blue-500 rounded-xl p-1"
             >
               <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-tr from-blue-700 to-indigo-600 flex items-center justify-center text-white shadow-md shadow-blue-500/20 group-hover:scale-105 transition-transform shrink-0">
                 <Printer className="w-5 h-5 sm:w-6 sm:h-6" />
               </div>
-              <div className="truncate">
-                <span className="text-base sm:text-xl font-bold tracking-tight text-gray-900 dark:text-white flex items-center gap-1">
+              <div className="min-w-0 max-w-[165px] sm:max-w-[260px] lg:max-w-[220px] xl:max-w-none">
+                <span
+                  className="block truncate lg:whitespace-nowrap text-sm sm:text-xl font-bold tracking-tight text-gray-900 dark:text-white"
+                  title={shopBrand.shopName}
+                >
                   {shopBrand.shopName}
                 </span>
-                <span className="hidden xs:block text-[10px] uppercase font-semibold tracking-wider text-blue-600 dark:text-blue-400 -mt-0.5">
+                <span className="hidden sm:block text-[10px] uppercase font-semibold tracking-wider text-blue-600 dark:text-blue-400 -mt-0.5 truncate">
                   Print &amp; Stationery
                 </span>
               </div>
             </Link>
 
             {/* Desktop Navigation */}
-            <nav className="hidden lg:flex items-center space-x-1">
+            <nav className="hidden lg:flex items-center gap-0.5 xl:gap-1 shrink-0">
               {navLinks.map((link) => {
                 const Icon = link.icon;
                 const active = isActive(link.href);
@@ -170,13 +156,13 @@ export default function Navbar() {
                   <Link
                     key={link.href}
                     href={link.href}
-                    className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all ${
+                    className={`flex items-center gap-1.5 xl:gap-2 px-2.5 xl:px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-all ${
                       active
                         ? "text-blue-700 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/50"
                         : "text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-slate-800"
                     }`}
                   >
-                    <Icon className="w-4 h-4" />
+                    <Icon className="w-4 h-4 shrink-0" />
                     {link.label}
                   </Link>
                 );
@@ -189,7 +175,7 @@ export default function Navbar() {
               <button
                 type="button"
                 onClick={toggleTheme}
-                className="p-2 rounded-xl text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800 transition"
+                className="p-1.5 sm:p-2 rounded-xl text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800 transition"
                 aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
                 title={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
               >
@@ -203,7 +189,7 @@ export default function Navbar() {
               {/* Cart Link with Live Badge */}
               <Link
                 href="/cart"
-                className="relative flex items-center justify-center p-2 rounded-xl text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-slate-800 transition"
+                className="relative flex items-center justify-center p-1.5 sm:p-2 rounded-xl text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-slate-800 transition"
                 aria-label="View Shopping Cart"
               >
                 <ShoppingBag className="w-5 h-5 sm:w-6 sm:h-6 text-gray-700 dark:text-gray-200" />
@@ -481,16 +467,16 @@ export default function Navbar() {
           <div className="relative ml-auto w-full max-w-xs sm:max-w-sm h-full bg-white dark:bg-slate-900 shadow-2xl flex flex-col justify-between overflow-y-auto border-l border-gray-200 dark:border-slate-800 animate-in slide-in-from-right duration-200 z-10">
             {/* Drawer Header */}
             <div>
-              <div className="p-4 border-b border-gray-100 dark:border-slate-800 flex items-center justify-between">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-8 h-8 rounded-lg bg-blue-600 text-white flex items-center justify-center font-bold">
+              <div className="p-4 border-b border-gray-100 dark:border-slate-800 flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                  <div className="w-8 h-8 rounded-lg bg-blue-600 text-white flex items-center justify-center font-bold shrink-0">
                     <Printer className="w-4 h-4" />
                   </div>
-                  <div>
-                    <span className="font-extrabold text-sm text-gray-900 dark:text-white block">
+                  <div className="min-w-0">
+                    <span className="font-extrabold text-sm text-gray-900 dark:text-white block truncate" title={shopBrand.shopName}>
                       {shopBrand.shopName}
                     </span>
-                    <span className="text-[10px] text-gray-400 block -mt-0.5">
+                    <span className="text-[10px] text-gray-400 block -mt-0.5 truncate">
                       Online Counter &amp; Services
                     </span>
                   </div>

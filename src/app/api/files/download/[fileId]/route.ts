@@ -10,11 +10,11 @@ export const dynamic = "force-dynamic";
 
 export async function GET(
   req: NextRequest,
-  { params }: { params: { fileId: string } }
+  { params }: { params: Promise<{ fileId: string }> }
 ) {
   const timer = createRequestTimer(req);
   try {
-    const { fileId } = params;
+    const { fileId } = await params;
     const fileRecords = await timer.measure("database.file_lookup", async () => {
       return await db
         .select()

@@ -4,6 +4,8 @@ import { users, accountAppeals } from "@/db/schema";
 import { eq, and, or, gt, desc } from "drizzle-orm";
 import crypto from "crypto";
 import { z } from "zod";
+import { safeApiError } from "@/lib/errors";
+import { getClientIp } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
 
@@ -52,12 +54,12 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   try {
-    const ip = req.headers.get("x-forwarded-for") || "127.0.0.1";
+    const ip = getClientIp(req);
     const body = await req.json().catch(() => ({}));
     const validation = appealSchema.safeParse(body);
     if (!validation.success) {
       return NextResponse.json(
-        { error: validation.error.errors[0].message },
+        { error: validation.error.issues[0].message },
         { status: 400 }
       );
     }
@@ -201,10 +203,8 @@ export async function POST(req: NextRequest) {
       appealId,
     });
   } catch (error: any) {
-    console.error("Submit appeal error:", error);
-    return NextResponse.json(
-      { error: error?.message || "Failed to submit appeal." },
-      { status: 500 }
-    );
+    return safeApiError(error, "Failed to submit appeal.", {
+      context: "Submit Appeal",
+    });
   }
 }

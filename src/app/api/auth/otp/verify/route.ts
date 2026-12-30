@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { verifyOtp, getAuthSession } from "@/lib/auth";
+import { verifyOtp, clearSessionMemoryCache } from "@/lib/auth";
 import { db } from "@/db";
 import { users } from "@/db/schema";
 import { eq } from "drizzle-orm";
@@ -17,7 +17,7 @@ export async function POST(req: NextRequest) {
     const validation = verifyOtpSchema.safeParse(body);
     if (!validation.success) {
       return NextResponse.json(
-        { error: validation.error.errors[0].message },
+        { error: validation.error.issues[0].message },
         { status: 400 }
       );
     }
@@ -36,11 +36,13 @@ export async function POST(req: NextRequest) {
         .update(users)
         .set({ isEmailVerified: true })
         .where(eq(users.email, cleanId));
+      clearSessionMemoryCache();
     } else if (type === "phone_otp") {
       await db
         .update(users)
         .set({ isPhoneVerified: true })
         .where(eq(users.phone, cleanId));
+      clearSessionMemoryCache();
     }
 
     return NextResponse.json({

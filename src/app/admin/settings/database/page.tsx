@@ -29,8 +29,8 @@ import {
 
 interface DatabaseStatusData {
   controlPlane: {
-    mode: "neon_primary" | "emergency_fallback" | "local_development" | "maintenance";
-    activeProvider: "neon-postgres" | "sqlite-libsql";
+    mode: "neon_primary" | "local_development" | "maintenance";
+    activeProvider: "neon-postgres" | "local-postgres";
     authoritativeDatabase?: string;
     writesEnabled?: boolean;
     fencingToken: number;
@@ -60,6 +60,8 @@ interface DatabaseStatusData {
     fallbackConfigured: boolean;
     fallbackUrlType: string;
     isFallbackPersistentAndSafe: boolean;
+    controlPlaneScope?: "env_pinned" | "local_file";
+    isControlPlaneSharedAcrossInstances?: boolean;
     warning?: string;
   };
   syncSummary: {
@@ -86,6 +88,7 @@ export default function AdminDatabaseSettingsPage() {
   const [targetMode, setTargetMode] = useState<string>("neon_primary");
   const [switchReason, setSwitchReason] = useState("");
   const [switchConfirmation, setSwitchConfirmation] = useState("");
+  const [switchPassword, setSwitchPassword] = useState("");
   const [switching, setSwitching] = useState(false);
   const [switchError, setSwitchError] = useState<string | null>(null);
 
@@ -137,6 +140,10 @@ export default function AdminDatabaseSettingsPage() {
       setSwitchError("Please type 'CONFIRM' to verify mode change.");
       return;
     }
+    if (!switchPassword || switchPassword.trim().length === 0) {
+      setSwitchError("Please enter your administrator password to authorize the switch.");
+      return;
+    }
     if (!switchReason || switchReason.trim().length < 5) {
       setSwitchError("Operational reason must be at least 5 characters.");
       return;
@@ -152,6 +159,7 @@ export default function AdminDatabaseSettingsPage() {
           targetMode,
           reason: switchReason.trim(),
           confirmation: switchConfirmation,
+          adminPassword: switchPassword,
         }),
       });
 
@@ -161,6 +169,7 @@ export default function AdminDatabaseSettingsPage() {
       setShowSwitchModal(false);
       setSwitchReason("");
       setSwitchConfirmation("");
+      setSwitchPassword("");
       await fetchStatus(true);
     } catch (err: any) {
       setSwitchError(err.message || "Switch failed");
@@ -271,18 +280,11 @@ export default function AdminDatabaseSettingsPage() {
             Mode A: Neon Primary (Authoritative Production)
           </span>
         );
-      case "emergency_fallback":
-        return (
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
-            <AlertTriangle className="w-3.5 h-3.5 text-amber-500" />
-            Mode B: Emergency Fallback (Outbox Queued)
-          </span>
-        );
       case "local_development":
         return (
           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20">
             <HardDrive className="w-3.5 h-3.5 text-blue-500" />
-            Mode C: Local Development (SQLite File)
+            Mode C: Local Development (Local PostgreSQL)
           </span>
         );
       case "maintenance":
@@ -314,7 +316,7 @@ export default function AdminDatabaseSettingsPage() {
             Database &amp; Storage Architecture
           </h1>
           <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">
-            Neon Serverless PostgreSQL Primary (Default), SQLite / LibSQL Fallback &amp; Multi-Engine Synchronization
+            Neon Serverless PostgreSQL (Production Primary), Local PostgreSQL (Dev/Test) &amp; Read-Only Maintenance Mode
           </p>
         </div>
 
@@ -329,7 +331,7 @@ export default function AdminDatabaseSettingsPage() {
           </button>
           <button
             onClick={() => {
-              setTargetMode(data?.controlPlane.mode === "neon_primary" ? "emergency_fallback" : "neon_primary");
+              setTargetMode(data?.controlPlane.mode === "neon_primary" ? "maintenance" : "neon_primary");
               setSwitchError(null);
               setShowSwitchModal(true);
             }}
@@ -367,10 +369,10 @@ export default function AdminDatabaseSettingsPage() {
               </div>
               <div>{getModeBadge(data.controlPlane.mode)}</div>
               <div className="text-[11px] text-slate-500 dark:text-slate-400 pt-1 border-t border-slate-100 dark:border-slate-800/80 space-y-1">
-                <div className="flex justify-between items-center">
-                  <span>Authoritative DB:</span>
-                  <span className="font-mono font-bold text-slate-900 dark:text-white truncate max-w-[130px]" title={data.controlPlane.authoritativeDatabase}>
-                    {data.controlPlane.activeProvider === "neon-postgres" ? "Neon PostgreSQL" : "SQLite / LibSQL"}
+                <div className="flex justify-between items-center gap-2">
+                  <span className="shrink-0">Authoritative DB:</span>
+                  <span className="font-mono font-bold text-slate-900 dark:text-white text-right whitespace-nowrap" title={data.controlPlane.authoritativeDatabase}>
+                    {data.controlPlane.activeProvider === "neon-postgres" ? "Neon PostgreSQL" : "Local PostgreSQL"}
                   </span>
                 </div>
                 <div className="flex justify-between items-center">
@@ -409,15 +411,15 @@ export default function AdminDatabaseSettingsPage() {
                   </span>
                 )}
               </div>
-              <div className="text-[11px] text-slate-500 dark:text-slate-400 pt-1 border-t border-slate-100 dark:border-slate-800/80 truncate">
+              <div className="text-[11px] text-slate-500 dark:text-slate-400 pt-1 border-t border-slate-100 dark:border-slate-800/80 leading-snug">
                 Role: <span className="font-medium text-slate-700 dark:text-slate-300">Default Production Engine</span>
               </div>
             </div>
 
-            {/* 3. Fallback Database (SQLite / LibSQL) */}
+            {/* 3. Local PostgreSQL (Dev/Test) */}
             <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/80 p-5 shadow-sm space-y-3">
               <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
-                <span className="font-semibold uppercase tracking-wider text-[10px]">Fallback Database</span>
+                <span className="font-semibold uppercase tracking-wider text-[10px]">Local PostgreSQL</span>
                 <HardDrive className="w-4 h-4 text-blue-600 dark:text-blue-400" />
               </div>
               <div className="flex items-center gap-2">
@@ -435,16 +437,22 @@ export default function AdminDatabaseSettingsPage() {
                 Storage:{" "}
                 <span
                   className={`font-semibold ${
-                    data.hostingSafety.isFallbackPersistentAndSafe
+                    data.hostingSafety.fallbackUrlType === "remote_postgres"
                       ? "text-emerald-600 dark:text-emerald-400"
-                      : "text-amber-600 dark:text-amber-400"
+                      : data.hostingSafety.fallbackUrlType === "local_postgres"
+                      ? data.hostingSafety.isVercel || data.hostingSafety.isProduction
+                        ? "text-rose-600 dark:text-rose-400"
+                        : "text-blue-600 dark:text-blue-400"
+                      : "text-slate-500 dark:text-slate-400"
                   }`}
                 >
-                  {data.hostingSafety.isFallbackPersistentAndSafe
-                    ? "Remote LibSQL (Persistent)"
-                    : data.hostingSafety.isVercel
-                    ? "Ephemeral SQLite (Unsafe on Vercel)"
-                    : "Local File (Dev Only)"}
+                  {data.hostingSafety.fallbackUrlType === "remote_postgres"
+                    ? "Remote PostgreSQL (Configured)"
+                    : data.hostingSafety.fallbackUrlType === "local_postgres"
+                    ? data.hostingSafety.isVercel || data.hostingSafety.isProduction
+                      ? "Localhost Blocked in Production"
+                      : "Local PostgreSQL (Dev/Test Only)"
+                    : "Not Configured"}
                 </span>
               </div>
             </div>
@@ -538,7 +546,7 @@ export default function AdminDatabaseSettingsPage() {
                 <button
                   onClick={handleOpenPreview}
                   disabled={loadingPreview || data.syncSummary.pendingCount === 0}
-                  className="px-3 py-2 text-xs font-semibold rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition-all disabled:opacity-50"
+                  className="px-3 py-2 text-xs font-semibold rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition-all disabled:opacity-75 disabled:cursor-not-allowed disabled:text-slate-600 dark:disabled:text-slate-400"
                 >
                   {loadingPreview ? <Loader2 className="w-3 h-3 animate-spin inline mr-1" /> : null}
                   Dry-Run Preview
@@ -568,7 +576,7 @@ export default function AdminDatabaseSettingsPage() {
                 <button
                   onClick={() => handleRunSync(false)}
                   disabled={syncing || data.syncSummary.pendingCount === 0 || data.syncSummary.isSyncLocked}
-                  className="inline-flex items-center gap-2 px-4 py-2 text-xs font-bold rounded-xl bg-purple-600 hover:bg-purple-700 text-white shadow-sm transition-all disabled:opacity-50"
+                  className="inline-flex items-center gap-2 px-4 py-2 text-xs font-bold rounded-xl bg-purple-600 hover:bg-purple-700 text-white shadow-sm transition-all disabled:bg-slate-200 disabled:text-slate-600 dark:disabled:bg-slate-800 dark:disabled:text-slate-400 disabled:cursor-not-allowed"
                 >
                   {syncing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RefreshCw className="w-3.5 h-3.5" />}
                   Execute Synchronization
@@ -685,17 +693,10 @@ export default function AdminDatabaseSettingsPage() {
                 >
                   <option value="neon_primary">Mode A: Neon Primary (Default Authoritative Production)</option>
                   <option
-                    value="emergency_fallback"
-                    disabled={data?.hostingSafety.isVercel && !data.hostingSafety.isFallbackPersistentAndSafe}
-                  >
-                    Mode B: Emergency Fallback (Outbox Queued)
-                    {data?.hostingSafety.isVercel && !data.hostingSafety.isFallbackPersistentAndSafe ? " — [Blocked: Local file unsafe on Vercel]" : ""}
-                  </option>
-                  <option
                     value="local_development"
                     disabled={data?.hostingSafety.isProduction || data?.hostingSafety.isVercel}
                   >
-                    Mode C: Local Development (SQLite File)
+                    Mode C: Local Development (Local PostgreSQL)
                     {data?.hostingSafety.isProduction || data?.hostingSafety.isVercel ? " — [Blocked in Production]" : ""}
                   </option>
                   <option value="maintenance">Mode D: Maintenance (Read-Only / Writes Blocked)</option>
@@ -711,11 +712,8 @@ export default function AdminDatabaseSettingsPage() {
                   {targetMode === "neon_primary" && (
                     "Normal production mode. Neon Serverless PostgreSQL is the authoritative database for all reads and writes with multi-AZ failover and automated PITR."
                   )}
-                  {targetMode === "emergency_fallback" && (
-                    "Emergency failover mode. New reads and writes use the verified fallback database. All mutations are queued in the durable outbox for later non-blind synchronization into Neon."
-                  )}
                   {targetMode === "local_development" && (
-                    "Uses local file ./data/bishnu.db. Intended only for local machine development and offline test execution. Never permitted in production."
+                    "Uses Local PostgreSQL (localhost:5432). Intended only for local machine development and offline test execution. Never permitted in production."
                   )}
                   {targetMode === "maintenance" && (
                     "Disaster mitigation safe mode. Customer orders, checkout, payments, and refunds are immediately blocked on the backend with HTTP 503 to prevent unrecoverable data loss."
@@ -728,8 +726,10 @@ export default function AdminDatabaseSettingsPage() {
                   <Lock className="w-3.5 h-3.5" /> Fencing Protection
                 </div>
                 <p className="text-[11px] leading-relaxed">
-                  Switching modes increments the fencing token (currently #{data?.controlPlane.fencingToken}).
-                  Stale instances will be prevented from writing to the old provider.
+                  Switching modes increments the local fencing token (currently #{data?.controlPlane.fencingToken}).{" "}
+                  {data?.hostingSafety.isControlPlaneSharedAcrossInstances
+                    ? "Mode is pinned via DATABASE_OPERATING_MODE across instances."
+                    : "In single-node local dev this persists in data/db-control-plane.json. On multi-instance serverless hosting, pin DATABASE_OPERATING_MODE in environment variables to coordinate all instances."}
                 </p>
               </div>
 
@@ -742,6 +742,21 @@ export default function AdminDatabaseSettingsPage() {
                   onChange={(e) => setSwitchReason(e.target.value)}
                   placeholder="e.g. Neon primary maintenance window / emergency connectivity failure / recovery verification"
                   rows={2}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white"
+                  required
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="font-semibold text-slate-700 dark:text-slate-300">
+                  Administrator Password (Required)
+                </label>
+                <input
+                  type="password"
+                  value={switchPassword}
+                  onChange={(e) => setSwitchPassword(e.target.value)}
+                  placeholder="Enter your administrator password"
+                  autoComplete="current-password"
                   className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white"
                   required
                 />
@@ -770,14 +785,17 @@ export default function AdminDatabaseSettingsPage() {
               <div className="flex justify-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
                 <button
                   type="button"
-                  onClick={() => setShowSwitchModal(false)}
+                  onClick={() => {
+                    setShowSwitchModal(false);
+                    setSwitchPassword("");
+                  }}
                   className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 font-semibold"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  disabled={switching || switchConfirmation !== "CONFIRM"}
+                  disabled={switching || switchConfirmation !== "CONFIRM" || !switchPassword}
                   className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold disabled:opacity-50"
                 >
                   {switching ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : null}

@@ -19,6 +19,7 @@ import {
   validateOrderTransition,
   validateTrackingUrl,
   CANONICAL_PAYMENT_STATUSES,
+  getCustomerFulfillmentLabel,
 } from "@/lib/order-state-machine";
 import { createRequestTimer } from "@/lib/perf";
 import { eq, desc, and, or, inArray } from "drizzle-orm";
@@ -30,32 +31,34 @@ const paymentStatusSchema = z
   .string()
   .optional()
   .nullable()
-  .refine(
-    (val) => {
-      if (val === undefined || val === null || val === "") return true;
-      return (CANONICAL_PAYMENT_STATUSES as readonly string[]).includes(val);
-    },
-    (val) => {
-      if (
-        val === "pending_refund" ||
-        val === "refund_approved" ||
-        val === "refund_processed" ||
-        val === "rejected_refund"
-      ) {
-        return {
-          message: `Invalid payment status '${val}'. Returns and customer refunds are managed independently via the dedicated Returns workflow (/api/returns).`,
-        };
-      }
-      if (val === "received") {
-        return {
-          message: `Invalid payment status 'received'. Expected 'paid' (confirmed received) or 'pending_verification'.`,
-        };
-      }
-      return {
-        message: `Invalid payment status '${val}'. Valid statuses are: ${CANONICAL_PAYMENT_STATUSES.join(", ")}.`,
-      };
+  .superRefine((val, ctx) => {
+    if (val === undefined || val === null || val === "") return;
+    if ((CANONICAL_PAYMENT_STATUSES as readonly string[]).includes(val)) return;
+
+    if (
+      val === "pending_refund" ||
+      val === "refund_approved" ||
+      val === "refund_processed" ||
+      val === "rejected_refund"
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        message: `Invalid payment status '${val}'. Returns and customer refunds are managed independently via the dedicated Returns workflow (/api/returns).`,
+      });
+      return;
     }
-  );
+    if (val === "received") {
+      ctx.addIssue({
+        code: "custom",
+        message: `Invalid payment status 'received'. Expected 'paid' (confirmed received) or 'pending_verification'.`,
+      });
+      return;
+    }
+    ctx.addIssue({
+      code: "custom",
+      message: `Invalid payment status '${val}'. Valid statuses are: ${CANONICAL_PAYMENT_STATUSES.join(", ")}.`,
+    });
+  });
 
 const updateOrderStatusSchema = z.object({
   orderStatus: z
@@ -94,16 +97,15 @@ const updateOrderStatusSchema = z.object({
 
 export async function GET(
   req: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
-  const timer = createRequestTimer(req, `/api/orders/${params.id}`);
+  const { id } = await params;
+  const timer = createRequestTimer(req, `/api/orders/${id}`);
   try {
     const auth = await getAuthSession();
     if (!auth?.user) {
       return timer.finish(NextResponse.json({ error: "Unauthorized" }, { status: 401 }));
     }
-
-    const { id } = params;
 
     // Fetch order
     const orderRows = await timer.measure("database.orders.fetch", () =>
@@ -296,7 +298,15 @@ export async function GET(
       internalNote: isAdmin ? ev.internalNote : undefined,
     }));
 
-    const latestPaymentSubmission = submissions.length > 0 ? submissions[0] : null;
+    const enrichedSubmissions = submissions.map((sub) => ({
+      ...sub,
+      amountClaimed: sub.amount,
+      paymentProofUrl:
+        sub.screenshotUrl ||
+        (sub.screenshotFileId ? `/api/files/download/${sub.screenshotFileId}` : null),
+    }));
+    const latestPaymentSubmission =
+      enrichedSubmissions.length > 0 ? enrichedSubmissions[0] : null;
 
     // Delivery address parsing & missing validation
     let shippingAddress = null;
@@ -340,7 +350,7 @@ export async function GET(
           customer: customerInfo,
           timeline,
           latestPaymentSubmission,
-          paymentSubmissions: submissions,
+          paymentSubmissions: enrichedSubmissions,
         },
       })
     );
@@ -357,9 +367,10 @@ export async function GET(
 
 export async function PATCH(
   req: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
-  const timer = createRequestTimer(req, `/api/orders/${params.id}`);
+  const { id } = await params;
+  const timer = createRequestTimer(req, `/api/orders/${id}`);
   try {
     const auth = await getAuthSession();
     if (!auth?.user || (auth.user.role !== "admin" && auth.user.role !== "staff")) {
@@ -371,13 +382,12 @@ export async function PATCH(
       );
     }
 
-    const { id } = params;
     const body = await req.json();
     const validation = updateOrderStatusSchema.safeParse(body);
     if (!validation.success) {
       return timer.finish(
         NextResponse.json(
-          { error: validation.error.errors[0].message },
+          { error: validation.error.issues[0].message },
           { status: 400 }
         )
       );
@@ -514,9 +524,16 @@ export async function PATCH(
     // Payment claims must only be verified authoritatively via POST /api/admin/payments/[id]/verify.
 
     // Determine customer timeline message based on order lifecycle and delivery type
-    let customerMsg = customerFulfillmentNote?.trim() || `Order status updated to ${
-      (orderStatus || existingOrder.orderStatus).replace(/_/g, " ")
-    }.`;
+    const targetOrderStatus = orderStatus || existingOrder.orderStatus;
+    const isServiceOrder = existingOrder.orderType !== "product_only";
+    const friendlyStatusLabel = getCustomerFulfillmentLabel(
+      targetOrderStatus,
+      existingOrder.deliveryType,
+      isServiceOrder
+    );
+    let customerMsg =
+      customerFulfillmentNote?.trim() ||
+      `Order status updated to ${friendlyStatusLabel}.`;
 
     if (!customerFulfillmentNote?.trim()) {
       if (orderStatus === "confirmed") {
@@ -597,9 +614,7 @@ export async function PATCH(
           const isDelivery =
             orderStatus === "out_for_delivery" ||
             Boolean(trackingNumber && trackingNumber !== existingOrder.trackingNumber);
-          const statusLabel = (orderStatus || existingOrder.orderStatus)
-            .replace(/_/g, " ")
-            .toUpperCase();
+          const statusLabel = friendlyStatusLabel;
           await timer.measure("notifications.dispatch", () =>
             createNotification({
               recipientType: "customer",

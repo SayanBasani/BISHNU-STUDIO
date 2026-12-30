@@ -1,10 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getAuthSession, hashPassword, verifyPassword } from "@/lib/auth";
+import {
+  getAuthSession,
+  hashPassword,
+  verifyPassword,
+  clearSessionMemoryCache,
+} from "@/lib/auth";
 import { db } from "@/db";
 import { users, userAddresses } from "@/db/schema";
-import { eq } from "drizzle-orm";
+import { eq, and } from "drizzle-orm";
 import { z } from "zod";
 import crypto from "crypto";
+import { redactErrorForLog } from "@/lib/log-sanitizer";
 
 const profileSchema = z.object({
   fullName: z.string().min(2).max(100).optional(),
@@ -33,7 +39,7 @@ export async function PUT(req: NextRequest) {
     const validation = profileSchema.safeParse(body);
     if (!validation.success) {
       return NextResponse.json(
-        { error: validation.error.errors[0].message },
+        { error: validation.error.issues[0].message },
         { status: 400 }
       );
     }
@@ -71,6 +77,7 @@ export async function PUT(req: NextRequest) {
         .update(users)
         .set({ passwordHash: newHash })
         .where(eq(users.id, auth.user.id));
+      clearSessionMemoryCache();
     }
 
     if (fullName) {
@@ -78,11 +85,12 @@ export async function PUT(req: NextRequest) {
         .update(users)
         .set({ fullName })
         .where(eq(users.id, auth.user.id));
+      clearSessionMemoryCache();
     }
 
     if (address) {
       if (address.id) {
-        // Update existing address belonging to user
+        // Update existing address strictly belonging to authenticated user
         await db
           .update(userAddresses)
           .set({
@@ -92,7 +100,12 @@ export async function PUT(req: NextRequest) {
             state: address.state,
             pinCode: address.pinCode,
           })
-          .where(eq(userAddresses.id, address.id));
+          .where(
+            and(
+              eq(userAddresses.id, address.id),
+              eq(userAddresses.userId, auth.user.id)
+            )
+          );
       } else {
         // Create new address
         await db.insert(userAddresses).values({
@@ -114,7 +127,7 @@ export async function PUT(req: NextRequest) {
       message: "Profile updated successfully.",
     });
   } catch (error: any) {
-    console.error("Profile update error:", error);
+    console.error("Profile update error:", redactErrorForLog(error));
     return NextResponse.json(
       { error: "Failed to update profile." },
       { status: 500 }

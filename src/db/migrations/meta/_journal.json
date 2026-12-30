@@ -99,6 +99,13 @@
       "when": 1793400000000,
       "tag": "0013_unified_timeline_and_explicit_payout",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "6",
+      "when": 1793470000000,
+      "tag": "0014_database_provider_and_sync_outbox",
+      "breakpoints": true
     }
   ]
 }

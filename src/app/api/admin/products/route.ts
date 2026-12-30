@@ -3,7 +3,6 @@ import { getAuthSession } from "@/lib/auth";
 import { db } from "@/db";
 import { products, productImages } from "@/db/schema";
 import { logAuditEvent } from "@/lib/audit";
-import { recordMutationIfInFallback } from "@/lib/db-sync";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 import crypto from "crypto";
@@ -40,7 +39,7 @@ export async function POST(req: NextRequest) {
     const validation = createProductSchema.safeParse(body);
     if (!validation.success) {
       return NextResponse.json(
-        { error: validation.error.errors[0].message },
+        { error: validation.error.issues[0].message },
         { status: 400 }
       );
     }
@@ -91,24 +90,6 @@ export async function POST(req: NextRequest) {
       sku,
     });
 
-    await recordMutationIfInFallback(db, {
-      entityType: "products",
-      entityId: productId,
-      operation: "INSERT",
-      payload: {
-        id: productId,
-        categoryId,
-        name,
-        slug,
-        description,
-        price,
-        discountedPrice: discountedPrice || null,
-        stockQuantity,
-        isAvailable: true,
-        sku,
-      },
-    });
-
     if (images && images.length > 0) {
       for (let i = 0; i < images.length; i++) {
         const img = images[i];
@@ -121,20 +102,6 @@ export async function POST(req: NextRequest) {
           isPrimary: img.isPrimary ?? (i === 0),
           sortOrder: img.sortOrder ?? i,
         });
-
-        await recordMutationIfInFallback(db, {
-          entityType: "product_images",
-          entityId: imgId,
-          operation: "INSERT",
-          payload: {
-            id: imgId,
-            productId,
-            imageUrl: img.imageUrl,
-            altText: name,
-            isPrimary: img.isPrimary ?? (i === 0),
-            sortOrder: img.sortOrder ?? i,
-          },
-        });
       }
     } else if (imageUrl) {
       const imgId = `img_${crypto.randomUUID()}`;
@@ -145,20 +112,6 @@ export async function POST(req: NextRequest) {
         altText: name,
         isPrimary: true,
         sortOrder: 0,
-      });
-
-      await recordMutationIfInFallback(db, {
-        entityType: "product_images",
-        entityId: imgId,
-        operation: "INSERT",
-        payload: {
-          id: imgId,
-          productId,
-          imageUrl,
-          altText: name,
-          isPrimary: true,
-          sortOrder: 0,
-        },
       });
     }
 

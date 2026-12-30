@@ -2,12 +2,12 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/db";
 import { users, userAddresses } from "@/db/schema";
 import { hashPassword, createSession, setSessionCookie } from "@/lib/auth";
-import { checkRateLimit } from "@/lib/rate-limit";
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import { logAuditEvent } from "@/lib/audit";
-import { recordMutationIfInFallback } from "@/lib/db-sync";
 import { eq, or } from "drizzle-orm";
 import { z } from "zod";
 import crypto from "crypto";
+import { redactErrorForLog } from "@/lib/log-sanitizer";
 
 const registerSchema = z.object({
   fullName: z.string().min(2, "Full name must be at least 2 characters").max(100),
@@ -28,7 +28,7 @@ const registerSchema = z.object({
 
 export async function POST(req: NextRequest) {
   try {
-    const ip = req.headers.get("x-forwarded-for") || "127.0.0.1";
+    const ip = getClientIp(req);
     const userAgent = req.headers.get("user-agent") || undefined;
     const rateCheck = checkRateLimit(ip, "register", { limit: 5, windowMs: 60 * 1000 });
     if (!rateCheck.allowed) {
@@ -42,7 +42,7 @@ export async function POST(req: NextRequest) {
     const validation = registerSchema.safeParse(body);
     if (!validation.success) {
       return NextResponse.json(
-        { error: validation.error.errors[0].message },
+        { error: validation.error.issues[0].message },
         { status: 400 }
       );
     }
@@ -86,12 +86,6 @@ export async function POST(req: NextRequest) {
       isPhoneVerified: false,
     };
     await db.insert(users).values(userData);
-    await recordMutationIfInFallback(db, {
-      entityType: "users",
-      entityId: userId,
-      operation: "INSERT",
-      payload: userData,
-    });
 
     // If address provided, create user_addresses record
     if (address) {
@@ -108,12 +102,6 @@ export async function POST(req: NextRequest) {
         isDefault: true,
       };
       await db.insert(userAddresses).values(addrData);
-      await recordMutationIfInFallback(db, {
-        entityType: "user_addresses",
-        entityId: addrId,
-        operation: "INSERT",
-        payload: addrData,
-      });
     }
 
     // Create session and set HTTP-only cookie
@@ -121,7 +109,7 @@ export async function POST(req: NextRequest) {
       ipAddress: ip,
       userAgent,
     });
-    setSessionCookie(sessionToken, expiresAt);
+    await setSessionCookie(sessionToken, expiresAt);
 
     await logAuditEvent({
       userId,
@@ -144,7 +132,7 @@ export async function POST(req: NextRequest) {
       },
     });
   } catch (error: any) {
-    console.error("Registration error:", error);
+    console.error("Registration error:", redactErrorForLog(error));
     return NextResponse.json(
       { error: "Registration failed. Please check your details and try again." },
       { status: 500 }

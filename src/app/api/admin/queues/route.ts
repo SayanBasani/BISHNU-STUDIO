@@ -2,7 +2,14 @@ import { NextRequest, NextResponse } from "next/server";
 import { getAuthSession } from "@/lib/auth";
 import { db } from "@/db";
 import { orders, orderItems, orderFiles, users } from "@/db/schema";
-import { eq, desc, inArray } from "drizzle-orm";
+import { eq, desc, inArray, and, ne } from "drizzle-orm";
+
+const ALLOWED_QUEUE_TYPES = [
+  "pvc_card",
+  "document_print",
+  "photo_print",
+  "lamination",
+] as const;
 
 export const dynamic = "force-dynamic";
 
@@ -15,15 +22,23 @@ export async function GET(req: NextRequest) {
 
     const { searchParams } = new URL(req.url);
     const itemType = searchParams.get("type"); // pvc_card, document_print, photo_print, lamination
+    const includeCancelled = searchParams.get("includeCancelled") === "true";
 
-    if (!itemType) {
+    if (!itemType || !(ALLOWED_QUEUE_TYPES as readonly string[]).includes(itemType)) {
       return NextResponse.json(
-        { error: "Query parameter 'type' is required." },
+        { error: "Valid query parameter 'type' is required." },
         { status: 400 }
       );
     }
 
-    // Query items of this type
+    const whereClause = includeCancelled
+      ? eq(orderItems.itemType, itemType as any)
+      : and(
+          eq(orderItems.itemType, itemType as any),
+          ne(orders.orderStatus, "cancelled")
+        );
+
+    // Query items of this type (excluding cancelled orders from active production queues by default)
     const items = await db
       .select({
         itemId: orderItems.id,
@@ -47,7 +62,7 @@ export async function GET(req: NextRequest) {
       .from(orderItems)
       .innerJoin(orders, eq(orderItems.orderId, orders.id))
       .innerJoin(users, eq(orders.customerId, users.id))
-      .where(eq(orderItems.itemType, itemType as any))
+      .where(whereClause)
       .orderBy(desc(orders.createdAt));
 
     // Fetch only files associated with the matched queue items (scoped query using idx_order_files_item)

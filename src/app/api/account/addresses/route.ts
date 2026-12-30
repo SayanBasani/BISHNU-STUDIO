@@ -6,7 +6,6 @@ import { eq, desc, and } from "drizzle-orm";
 import { z } from "zod";
 import crypto from "crypto";
 import { createRequestTimer } from "@/lib/perf";
-import { recordMutationIfInFallback } from "@/lib/db-sync";
 
 export const dynamic = "force-dynamic";
 
@@ -69,7 +68,7 @@ export async function POST(req: NextRequest) {
     const validation = addressSchema.safeParse(body);
     if (!validation.success) {
       return NextResponse.json(
-        { error: validation.error.errors[0].message },
+        { error: validation.error.issues[0].message },
         { status: 400 }
       );
     }
@@ -112,13 +111,6 @@ export async function POST(req: NextRequest) {
     };
 
     await db.insert(userAddresses).values(addressPayload);
-
-    await recordMutationIfInFallback(db, {
-      entityType: "user_addresses",
-      entityId: newId,
-      operation: "INSERT",
-      payload: addressPayload,
-    });
 
     const created = await db
       .select()

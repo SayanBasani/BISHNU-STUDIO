@@ -4,6 +4,8 @@ import { db } from "@/db";
 import { dbSyncOutbox } from "@/db/schema";
 import { eq, desc } from "drizzle-orm";
 import { logAuditEvent } from "@/lib/audit";
+import { getClientIp } from "@/lib/rate-limit";
+import { safeApiError } from "@/lib/errors";
 
 export const dynamic = "force-dynamic";
 
@@ -45,11 +47,9 @@ export async function GET(req: NextRequest) {
       offset,
     });
   } catch (error: any) {
-    console.error("[Sync Conflicts API] Error fetching conflicts:", error);
-    return NextResponse.json(
-      { error: error.message || "Failed to load conflicts." },
-      { status: 500 }
-    );
+    return safeApiError(error, "Failed to load conflicts.", {
+      context: "Sync Conflicts API GET",
+    });
   }
 }
 
@@ -97,7 +97,7 @@ export async function POST(req: NextRequest) {
       entityType: "settings",
       entityId: eventId,
       details: { resolution },
-      ipAddress: req.headers.get("x-forwarded-for") || undefined,
+      ipAddress: getClientIp(req),
     });
 
     return NextResponse.json({
@@ -106,10 +106,8 @@ export async function POST(req: NextRequest) {
       resolution,
     });
   } catch (error: any) {
-    console.error("[Sync Conflicts API] Error resolving conflict:", error);
-    return NextResponse.json(
-      { error: error.message || "Failed to resolve conflict." },
-      { status: 500 }
-    );
+    return safeApiError(error, "Failed to resolve conflict.", {
+      context: "Sync Conflicts API POST",
+    });
   }
 }

@@ -14,7 +14,7 @@ describe("Bishnu Studio — Neon PostgreSQL Integration & Homepage Redesign", ()
       const readiness = await checkDatabaseReadiness();
       expect(readiness).toBeDefined();
       expect(readiness.ok).toBe(true);
-      expect(readiness.provider).toMatch(/neon-postgres|local-sqlite/);
+      expect(readiness.provider).toMatch(/neon-postgres|local-postgres/);
       expect(typeof readiness.latencyMs).toBe("number");
       expect((readiness as any).password).toBeUndefined();
       expect((readiness as any).url).toBeUndefined();
@@ -25,7 +25,7 @@ describe("Bishnu Studio — Neon PostgreSQL Integration & Homepage Redesign", ()
       expect(res.status).toBe(200);
       const data = await res.json();
       expect(data.status).toBe("healthy");
-      expect(data.provider).toMatch(/neon-postgres|local-sqlite/);
+      expect(data.provider).toMatch(/neon-postgres|local-postgres/);
       expect(typeof data.latencyMs).toBe("number");
       expect(data.timestamp).toBeDefined();
     });

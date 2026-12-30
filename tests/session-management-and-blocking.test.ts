@@ -8,6 +8,7 @@ import {
   blockCustomer,
   unblockCustomer,
   hashPassword,
+  hashToken,
 } from "../src/lib/auth";
 import { db } from "../src/db";
 import { users, sessions, notifications } from "../src/db/schema";
@@ -89,8 +90,12 @@ describe("Customer Session Management, Force Logout & Account Blocking", () => {
     expect(await validateSession(sess1.sessionToken)).not.toBeNull();
     expect(await validateSession(sess2.sessionToken)).not.toBeNull();
 
-    // Revoke sess1
-    const rows = await db.select().from(sessions).where(eq(sessions.sessionToken, sess1.sessionToken)).limit(1);
+    // Revoke sess1 (DB stores SHA-256 hash)
+    const rows = await db
+      .select()
+      .from(sessions)
+      .where(eq(sessions.sessionToken, hashToken(sess1.sessionToken)))
+      .limit(1);
     const revokeResult = await revokeSessionById(rows[0].id);
     expect(revokeResult.success).toBe(true);
 
@@ -99,7 +104,14 @@ describe("Customer Session Management, Force Logout & Account Blocking", () => {
     expect(await validateSession(sess2.sessionToken)).not.toBeNull();
 
     // Cleanup sess2
-    await revokeSessionById((await db.select().from(sessions).where(eq(sessions.sessionToken, sess2.sessionToken)))[0].id);
+    await revokeSessionById(
+      (
+        await db
+          .select()
+          .from(sessions)
+          .where(eq(sessions.sessionToken, hashToken(sess2.sessionToken)))
+      )[0].id
+    );
   });
 
   it("should force logout all sessions for a customer while preserving Active account status", async () => {

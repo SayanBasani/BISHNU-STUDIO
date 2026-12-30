@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
-import { formatINR, formatDate } from "@/lib/utils";
+import { formatINR, formatDate, formatServiceOptionLabel } from "@/lib/utils";
 import {
   Image as ImageIcon,
   Download,
@@ -64,8 +64,9 @@ export default function PhotoStudioQueuePage() {
       item.customerPhone?.includes(search);
 
     const config = item.configuration || {};
+    const effectiveFinish = config.paperFinish || config.photoFinish || "glossy";
     const sizeMatch = sizeFilter === "all" || config.photoSize === sizeFilter;
-    const finishMatch = finishFilter === "all" || config.paperFinish === finishFilter;
+    const finishMatch = finishFilter === "all" || effectiveFinish === finishFilter;
 
     return refMatch && sizeMatch && finishMatch;
   });
@@ -175,11 +176,11 @@ export default function PhotoStudioQueuePage() {
                         {item.orderReference}
                         <ExternalLink className="w-3 h-3 text-slate-400" />
                       </Link>
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-rose-100 dark:bg-rose-950 text-rose-800 dark:text-rose-300">
-                        {config.photoSize || "Photo Print"}
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 dark:bg-rose-950 text-rose-800 dark:text-rose-300 whitespace-nowrap">
+                        {config.photoSize ? formatServiceOptionLabel(config.photoSize) : "Photo Print"}
                       </span>
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold capitalize bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
-                        {config.paperFinish || "Glossy"}
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 whitespace-nowrap">
+                        {formatServiceOptionLabel(config.paperFinish || config.photoFinish || "glossy")}
                       </span>
                     </div>
                     <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">

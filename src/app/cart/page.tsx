@@ -4,6 +4,7 @@ import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCart } from "@/context/CartContext";
+import { useShopSettings } from "@/context/ShopSettingsContext";
 import { formatINR } from "@/lib/utils";
 import { createSelectedItemsIntent, saveCheckoutIntent } from "@/lib/checkout";
 import {
@@ -27,6 +28,7 @@ import {
 export default function CartPage() {
   const router = useRouter();
   const { items, removeItem, updateQuantity, clearCart, cartSubtotal } = useCart();
+  const { shop } = useShopSettings();
 
   // Selection state for selective checkout
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
@@ -58,7 +60,7 @@ export default function CartPage() {
         <div className="space-y-2">
           <h2 className="text-2xl font-bold text-gray-900 dark:text-white">Your Cart is Empty</h2>
           <p className="text-gray-500 dark:text-gray-400 text-sm max-w-md mx-auto">
-            You don't have any items or printing requests in your cart yet. Explore our shop or print services to get started.
+            You don&apos;t have any items or printing requests in your cart yet. Explore our shop or print services to get started.
           </p>
         </div>
 
@@ -373,10 +375,10 @@ export default function CartPage() {
           <div className="p-4 rounded-xl bg-gray-50 dark:bg-slate-900/60 border border-gray-200 dark:border-slate-800 space-y-2 text-xs text-gray-600 dark:text-gray-300">
             <div className="flex items-center gap-2 font-semibold text-gray-900 dark:text-white">
               <Store className="w-4 h-4 text-blue-600 dark:text-blue-400" />
-              <span>Counter Collection at Bishnu Studio</span>
+              <span>Counter Collection at {shop.shopName}</span>
             </div>
             <p className="text-[11px] text-gray-500 dark:text-gray-400 leading-relaxed">
-              Unselected items stay safely in your cart. You can purchase them whenever you're ready.
+              Unselected items stay safely in your cart. You can purchase them whenever you&apos;re ready.
             </p>
           </div>
         </div>

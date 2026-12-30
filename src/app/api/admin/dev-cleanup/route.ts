@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import fs from "fs";
 import path from "path";
 import { getAuthSession, validateAdminCredentials } from "@/lib/auth";
+import { safeApiError } from "@/lib/errors";
+import { getClientIp } from "@/lib/rate-limit";
 import { db } from "@/db";
 import {
   users,
@@ -30,9 +32,7 @@ export const dynamic = "force-dynamic";
 const cleanupRequestSchema = z.object({
   password: z.string().min(1, "Administrator password is required for re-authentication"),
   confirmation: z.literal("WIPE DEVELOPMENT DATA", {
-    errorMap: () => ({
-      message: "Confirmation phrase must exactly match 'WIPE DEVELOPMENT DATA'",
-    }),
+    message: "Confirmation phrase must exactly match 'WIPE DEVELOPMENT DATA'",
   }),
 });
 
@@ -78,7 +78,7 @@ export async function POST(req: NextRequest) {
     const validation = cleanupRequestSchema.safeParse(body);
     if (!validation.success) {
       return NextResponse.json(
-        { error: validation.error.errors[0].message },
+        { error: validation.error.issues[0].message },
         { status: 400 }
       );
     }
@@ -94,7 +94,7 @@ export async function POST(req: NextRequest) {
         action: "dev_cleanup_auth_failed",
         entityType: "settings",
         details: {
-          ip: req.headers.get("x-forwarded-for") || "127.0.0.1",
+          ip: getClientIp(req),
           reason: "Invalid password supplied for WIPE DEVELOPMENT DATA",
         },
       });
@@ -251,10 +251,8 @@ export async function POST(req: NextRequest) {
       deleted: deletedCounts,
     });
   } catch (error: any) {
-    console.error("Execute dev cleanup error:", error);
-    return NextResponse.json(
-      { error: error?.message || "Failed to execute development data cleanup" },
-      { status: 500 }
-    );
+    return safeApiError(error, "Failed to execute development data cleanup.", {
+      context: "Dev Cleanup",
+    });
   }
 }

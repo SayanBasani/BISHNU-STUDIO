@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAuthSession } from "@/lib/auth";
+import { redactErrorForLog } from "@/lib/log-sanitizer";
 import { db } from "@/db";
 import {
   paymentSubmissions,
@@ -244,7 +245,7 @@ export async function GET(req: NextRequest) {
       counts,
     });
   } catch (error: any) {
-    console.error("Fetch admin payments queue error:", error);
+    console.error("Fetch admin payments queue error:", redactErrorForLog(error));
     return NextResponse.json(
       { error: "Failed to retrieve payments list." },
       { status: 500 }

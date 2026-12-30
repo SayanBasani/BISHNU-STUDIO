@@ -1,3 +1,6 @@
+import { loadEnvConfig } from "@next/env";
+loadEnvConfig(process.cwd());
+
 import { db } from "./index";
 import {
   users,
@@ -202,7 +205,7 @@ async function seed() {
       isAvailable: true,
       sku: "SND-DUAL-64GB",
       images: [
-        "https://images.unsplash.com/photo-1624823183493-5f06121f1589?auto=format&fit=crop&w=600&q=80",
+        "/placeholder-product.svg",
       ],
     },
     {

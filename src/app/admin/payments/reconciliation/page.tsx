@@ -101,6 +101,16 @@ export default function PaymentReconciliationPage() {
 
   // Data states
   const [accounts, setAccounts] = useState<AccountMetric[]>([]);
+  const [accountOptions, setAccountOptions] = useState<
+    { id: string; accountDisplayName: string; upiId: string; isActive: boolean }[]
+  >([]);
+  const [accountsPagination, setAccountsPagination] = useState<PaginationData>({
+    page: 1,
+    limit: 10,
+    total: 0,
+    totalPages: 1,
+  });
+  const [accountPage, setAccountPage] = useState(1);
   const [activeAccount, setActiveAccount] = useState<AccountMetric | null>(null);
   const [overallMetrics, setOverallMetrics] = useState<OverallMetrics>({
     totalVerifiedRevenue: 0,
@@ -154,6 +164,8 @@ export default function PaymentReconciliationPage() {
       if (endDate) params.set("endDate", endDate);
       params.set("page", String(currentPage));
       params.set("limit", "20");
+      params.set("accountPage", String(accountPage));
+      params.set("accountLimit", "10");
 
       const res = await fetch(`/api/admin/payments/reconciliation?${params.toString()}`);
       if (!res.ok) {
@@ -162,6 +174,10 @@ export default function PaymentReconciliationPage() {
       const data = await res.json();
       if (data.success) {
         setAccounts(data.accounts || []);
+        setAccountOptions(data.accountOptions || data.accounts || []);
+        if (data.accountsPagination) {
+          setAccountsPagination(data.accountsPagination);
+        }
         setActiveAccount(data.activeAccount || null);
         setOverallMetrics(
           data.overallMetrics || {
@@ -181,7 +197,7 @@ export default function PaymentReconciliationPage() {
     } finally {
       setLoading(false);
     }
-  }, [selectedAccountId, selectedStatus, searchQuery, startDate, endDate, currentPage]);
+  }, [selectedAccountId, selectedStatus, searchQuery, startDate, endDate, currentPage, accountPage]);
 
   useEffect(() => {
     fetchReconciliationData();
@@ -513,6 +529,54 @@ export default function PaymentReconciliationPage() {
             </tbody>
           </table>
         </div>
+
+        {accountsPagination.totalPages > 1 && (
+          <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+            <span>
+              Showing{" "}
+              <strong className="text-slate-900 dark:text-white">
+                {(accountsPagination.page - 1) * accountsPagination.limit + 1}
+              </strong>
+              –
+              <strong className="text-slate-900 dark:text-white">
+                {Math.min(
+                  accountsPagination.page * accountsPagination.limit,
+                  accountsPagination.total
+                )}
+              </strong>{" "}
+              of{" "}
+              <strong className="text-slate-900 dark:text-white">
+                {accountsPagination.total}
+              </strong>{" "}
+              accounts
+            </span>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                disabled={accountsPagination.page <= 1}
+                onClick={() => setAccountPage((p) => Math.max(1, p - 1))}
+                className="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-40 flex items-center gap-1 font-semibold"
+              >
+                <ChevronLeft className="w-3.5 h-3.5" /> Prev
+              </button>
+              <span className="px-2 font-mono">
+                {accountsPagination.page} / {accountsPagination.totalPages}
+              </span>
+              <button
+                type="button"
+                disabled={accountsPagination.page >= accountsPagination.totalPages}
+                onClick={() =>
+                  setAccountPage((p) =>
+                    Math.min(accountsPagination.totalPages, p + 1)
+                  )
+                }
+                className="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-40 flex items-center gap-1 font-semibold"
+              >
+                Next <ChevronRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Payment Reconciliation Ledger */}
@@ -550,7 +614,7 @@ export default function PaymentReconciliationPage() {
               className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-purple-500"
             >
               <option value="all">All Accounts</option>
-              {accounts.map((a) => (
+              {accountOptions.map((a) => (
                 <option key={a.id} value={a.id}>
                   {a.accountDisplayName} ({a.upiId})
                 </option>

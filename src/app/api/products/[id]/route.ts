@@ -5,10 +5,10 @@ import { eq } from "drizzle-orm";
 
 export async function GET(
   req: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const { id } = params;
+    const { id } = await params;
     const prodRows = await db
       .select({
         id: products.id,
@@ -48,7 +48,7 @@ export async function GET(
     const primaryImgUrl =
       images.find((img) => img.isPrimary)?.imageUrl ||
       images[0]?.imageUrl ||
-      "/placeholder-product.png";
+      "/placeholder-product.svg";
 
     return NextResponse.json({
       success: true,

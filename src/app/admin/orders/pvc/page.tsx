@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
-import { formatINR, formatDate } from "@/lib/utils";
+import { formatINR, formatDate, formatServiceOptionLabel, formatCountLabel } from "@/lib/utils";
 import {
   CreditCard,
   Download,
@@ -67,14 +67,20 @@ export default function PvcQueuePage() {
 
     const config = item.configuration || {};
     const docType = (config.documentType || "").toLowerCase();
-    const docMatch = docFilter === "all" || docType === docFilter.toLowerCase();
+    const docMatch =
+      docFilter === "all" ||
+      docType === docFilter.toLowerCase() ||
+      (docFilter === "driving_licence" && docType === "dl") ||
+      (docFilter === "voter_id" && docType === "voter") ||
+      (docFilter === "ration_card" && docType === "ration");
     const statusMatch = statusFilter === "all" || item.orderStatus === statusFilter;
 
     return refMatch && docMatch && statusMatch;
   });
 
-  const totalCards = items.reduce((sum, i) => sum + (i.quantity || 1), 0);
-  const pendingCount = items.filter((i) => i.orderStatus === "pending" || i.orderStatus === "processing").length;
+  const activeItems = items.filter((i) => i.orderStatus !== "cancelled");
+  const totalCards = activeItems.reduce((sum, i) => sum + (i.quantity || 1), 0);
+  const pendingCount = activeItems.filter((i) => i.orderStatus === "pending" || i.orderStatus === "processing").length;
 
   return (
     <div className="space-y-6">
@@ -196,13 +202,13 @@ export default function PvcQueuePage() {
                       </td>
 
                       <td className="py-3.5 px-4">
-                        <span className="px-2.5 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-purple-100 dark:bg-purple-950 text-purple-800 dark:text-purple-300">
-                          {config.documentType || "PVC Card"}
+                        <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-purple-100 dark:bg-purple-950 text-purple-800 dark:text-purple-300 whitespace-nowrap">
+                          {config.documentType ? formatServiceOptionLabel(config.documentType) : "PVC Card"}
                         </span>
                       </td>
 
-                      <td className="py-3.5 px-4 font-mono font-extrabold text-sm text-slate-900 dark:text-white">
-                        {item.quantity} {item.quantity === 1 ? "card" : "cards"}
+                      <td className="py-3.5 px-4 font-mono font-extrabold text-sm text-slate-900 dark:text-white whitespace-nowrap">
+                        {formatCountLabel(item.quantity, "card")}
                       </td>
 
                       <td className="py-3.5 px-4">

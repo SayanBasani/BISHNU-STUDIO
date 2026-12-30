@@ -4,6 +4,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
+import { formatLandmark } from "@/lib/utils";
 import {
   User,
   Mail,
@@ -44,7 +45,7 @@ interface SavedAddress {
 }
 
 export default function ProfilePage() {
-  const { user, refreshUser } = useAuth();
+  const { user, loading: authLoading, refreshUser } = useAuth();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [fullName, setFullName] = useState(user?.fullName || "");
@@ -216,7 +217,7 @@ export default function ProfilePage() {
       }
 
       setProfileMsg({ type: "success", text: "Your profile details have been saved." });
-      await refreshUser();
+      await refreshUser(true);
     } catch (err: any) {
       setProfileMsg({ type: "error", text: err?.message || "Profile update failed." });
     } finally {
@@ -283,7 +284,7 @@ export default function ProfilePage() {
       setProfileMsg({ type: "success", text: "Verification successful!" });
       setOtpTarget(null);
       setOtpCode("");
-      await refreshUser();
+      await refreshUser(true);
     } catch (err: any) {
       setProfileMsg({ type: "error", text: err?.message || "OTP verification failed." });
     } finally {
@@ -308,17 +309,20 @@ export default function ProfilePage() {
   };
 
   const openEditAddressModal = (addr: SavedAddress) => {
+    const rawPhoneDigits = (addr.recipientPhone || user?.phone || "").replace(/\D/g, "");
+    const normalizedPhone =
+      rawPhoneDigits.length > 10 ? rawPhoneDigits.slice(-10) : rawPhoneDigits;
     setEditingAddressId(addr.id);
     setRecipientName(addr.recipientName || user?.fullName || "");
-    setRecipientPhone(addr.recipientPhone || user?.phone || "");
+    setRecipientPhone(normalizedPhone);
     setAddressType(addr.addressType || "home");
     setHouseBuilding(addr.houseBuilding || "");
     setStreetLocality(addr.streetLocality || "");
     setLandmark(addr.landmark || "");
     setCityTown(addr.cityTown || "");
     setState(addr.state || "West Bengal");
-    setPinCode(addr.pinCode || "");
-    setIsDefault(addr.isDefault || false);
+    setPinCode((addr.pinCode || "").replace(/\D/g, "").slice(0, 6));
+    setIsDefault(Boolean(addr.isDefault));
     setAddressFormError(null);
     setAddressModalOpen(true);
   };
@@ -327,19 +331,26 @@ export default function ProfilePage() {
     e.preventDefault();
     setAddressFormError(null);
 
-    if (!recipientName.trim()) {
-      setAddressFormError("Recipient name is required.");
+    const rawPhoneDigits = recipientPhone.replace(/\D/g, "");
+    const cleanedPhone =
+      rawPhoneDigits.length > 10 && rawPhoneDigits.startsWith("91")
+        ? rawPhoneDigits.slice(-10)
+        : rawPhoneDigits;
+    const cleanedPin = pinCode.replace(/\D/g, "");
+
+    if (recipientName.trim().length < 2) {
+      setAddressFormError("Recipient name must be at least 2 characters.");
       return;
     }
-    if (!/^[0-9]{10}$/.test(recipientPhone.trim())) {
+    if (!/^[0-9]{10}$/.test(cleanedPhone)) {
       setAddressFormError("Please enter a valid 10-digit mobile number.");
       return;
     }
-    if (!houseBuilding.trim() || !streetLocality.trim() || !cityTown.trim() || !pinCode.trim()) {
+    if (!houseBuilding.trim() || !streetLocality.trim() || !cityTown.trim() || !state.trim() || !cleanedPin) {
       setAddressFormError("Please fill in all required address fields.");
       return;
     }
-    if (!/^[0-9]{6}$/.test(pinCode.trim())) {
+    if (!/^[0-9]{6}$/.test(cleanedPin)) {
       setAddressFormError("PIN code must be a 6-digit number.");
       return;
     }
@@ -348,14 +359,14 @@ export default function ProfilePage() {
     try {
       const payload = {
         recipientName: recipientName.trim(),
-        recipientPhone: recipientPhone.trim(),
+        recipientPhone: cleanedPhone,
         addressType,
         houseBuilding: houseBuilding.trim(),
         streetLocality: streetLocality.trim(),
         landmark: landmark.trim() || null,
         cityTown: cityTown.trim(),
         state: state.trim(),
-        pinCode: pinCode.trim(),
+        pinCode: cleanedPin,
         isDefault,
       };
 
@@ -375,9 +386,17 @@ export default function ProfilePage() {
         throw new Error(data.error || "Failed to save address.");
       }
 
+      const wasEditing = Boolean(editingAddressId);
       setAddressModalOpen(false);
+      setEditingAddressId(null);
+      setProfileMsg({
+        type: "success",
+        text: wasEditing
+          ? "Delivery address updated successfully."
+          : "Delivery address added successfully.",
+      });
       await fetchAddresses();
-      await refreshUser();
+      await refreshUser(true);
     } catch (err: any) {
       setAddressFormError(err.message || "Failed to save address.");
     } finally {
@@ -409,6 +428,15 @@ export default function ProfilePage() {
       console.error("Set default failed", err);
     }
   };
+
+  if (authLoading) {
+    return (
+      <div className="max-w-xl mx-auto px-4 py-20 text-center space-y-3">
+        <Loader2 className="w-8 h-8 text-blue-600 animate-spin mx-auto" />
+        <p className="text-gray-500 dark:text-gray-400 text-xs">Loading your account profile...</p>
+      </div>
+    );
+  }
 
   if (!user) {
     return (
@@ -716,7 +744,7 @@ export default function ProfilePage() {
                 required
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
-                className="w-full px-4 py-3 rounded-xl border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent transition"
+                className="w-full px-4 py-3 rounded-xl border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-medium text-slate-900 dark:text-white placeholder:text-slate-400 focus:ring-2 focus:ring-blue-500 focus:border-transparent transition"
               />
             </div>
 
@@ -883,7 +911,7 @@ export default function ProfilePage() {
                   </p>
                   <p className="text-gray-600 dark:text-gray-300 leading-relaxed pt-1">
                     {addr.houseBuilding}, {addr.streetLocality}
-                    {addr.landmark ? `, Near ${addr.landmark}` : ""}
+                    {formatLandmark(addr.landmark) ? `, ${formatLandmark(addr.landmark)}` : ""}
                     <br />
                     {addr.cityTown}, {addr.state} - <strong className="font-mono text-gray-900 dark:text-white">{addr.pinCode}</strong>
                   </p>
@@ -907,7 +935,7 @@ export default function ProfilePage() {
       {/* Add / Edit Address Modal */}
       {addressModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white dark:bg-slate-900 rounded-3xl max-w-lg w-full p-6 sm:p-8 space-y-5 shadow-2xl relative border border-gray-200 dark:border-slate-800 animate-in fade-in zoom-in-95">
+          <div className="bg-white dark:bg-slate-900 rounded-3xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-6 sm:p-8 space-y-5 shadow-2xl relative border border-gray-200 dark:border-slate-800 animate-in fade-in zoom-in-95">
             <div className="flex items-center justify-between border-b border-gray-100 dark:border-slate-800 pb-3">
               <div>
                 <h3 className="text-base font-bold text-gray-900 dark:text-white">

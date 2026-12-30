@@ -4,6 +4,11 @@ import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { formatINR, formatDate } from "@/lib/utils";
+import ConfirmModal from "@/components/ui/ConfirmModal";
+import {
+  PHYSICAL_STATUS_LABELS,
+  REFUND_STATUS_LABELS,
+} from "@/lib/return-state-machine";
 import {
   RotateCcw,
   ArrowLeft,
@@ -33,6 +38,7 @@ import {
   Archive,
   CheckCircle,
   ShieldAlert,
+  Upload,
   ArrowUpRight,
   Ban,
   RefreshCw,
@@ -92,11 +98,52 @@ export default function AdminReturnDetailPage() {
   const [modalPayoutProof, setModalPayoutProof] = useState("");
   const [modalPayoutTimestamp, setModalPayoutTimestamp] = useState("");
   const [modalConfirmChecked, setModalConfirmChecked] = useState(false);
+  const [uploadingProof, setUploadingProof] = useState(false);
+  const [proofUploadError, setProofUploadError] = useState<string | null>(null);
+
+  const handleUploadRefundProof = async (
+    file: File | undefined,
+    target: "inline" | "modal"
+  ) => {
+    if (!file) return;
+    setProofUploadError(null);
+    setUploadingProof(true);
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      formData.append("category", "payment_proof");
+      const res = await fetch("/api/files/upload", {
+        method: "POST",
+        body: formData,
+      });
+      const data = await res.json();
+      if (!res.ok || !data?.file?.downloadUrl) {
+        throw new Error(data?.error || "Failed to upload payout proof receipt.");
+      }
+      if (target === "modal") {
+        setModalPayoutProof(data.file.downloadUrl);
+      } else {
+        setRefundProofUrl(data.file.downloadUrl);
+      }
+    } catch (err: any) {
+      setProofUploadError(err?.message || "Failed to upload payout proof receipt.");
+    } finally {
+      setUploadingProof(false);
+    }
+  };
 
   const [isPayoutFailedOpen, setIsPayoutFailedOpen] = useState(false);
   const [payoutFailureReasonInput, setPayoutFailureReasonInput] = useState("");
 
   const [actionLoading, setActionLoading] = useState(false);
+  const [confirmDialog, setConfirmDialog] = useState<{
+    open: boolean;
+    title: string;
+    description: string;
+    confirmLabel: string;
+    variant: "danger" | "warning" | "primary";
+    onConfirm: () => Promise<void>;
+  } | null>(null);
 
   useEffect(() => {
     if (returnId) fetchReturnDetail();
@@ -152,50 +199,72 @@ export default function AdminReturnDetailPage() {
     }
   };
 
-  const handleApproveRefund = async () => {
-    if (!confirm("Are you sure you want to approve this refund request?")) return;
-    setActionLoading(true);
-    setFormError(null);
-    try {
-      const res = await fetch(`/api/returns/${returnId}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "approve_refund" }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Failed to approve refund");
-      setSaveSuccess("Refund approved successfully!");
-      await fetchReturnDetail();
-    } catch (err: any) {
-      setFormError(err.message);
-    } finally {
-      setActionLoading(false);
-    }
+  const handleApproveRefund = () => {
+    setConfirmDialog({
+      open: true,
+      title: "Approve Refund Request?",
+      description:
+        "This authorizes the refund for payout. It does not mark the refund as paid until you confirm payout completion.",
+      confirmLabel: "Approve Refund",
+      variant: "primary",
+      onConfirm: async () => {
+        setActionLoading(true);
+        setFormError(null);
+        try {
+          const res = await fetch(`/api/returns/${returnId}`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ action: "approve_refund" }),
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || "Failed to approve refund");
+          setSaveSuccess("Refund approved successfully!");
+          setConfirmDialog(null);
+          await fetchReturnDetail();
+        } catch (err: any) {
+          setFormError(err.message);
+          setConfirmDialog(null);
+        } finally {
+          setActionLoading(false);
+        }
+      },
+    });
   };
 
-  const handleRecordPayoutInitiated = async () => {
-    if (!confirm("Record that payout transfer has been initiated in your banking portal? Note: This records that transfer was initiated, not yet paid.")) return;
-    setActionLoading(true);
-    setFormError(null);
-    try {
-      const res = await fetch(`/api/returns/${returnId}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          action: "record_payout_initiated",
-          refundMethod,
-          refundTransactionReference: refundTransactionReference.trim() || null,
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Failed to record payout initiation");
-      setSaveSuccess("Payout initiation recorded. Payout status marked as in-transfer.");
-      await fetchReturnDetail();
-    } catch (err: any) {
-      setFormError(err.message);
-    } finally {
-      setActionLoading(false);
-    }
+  const handleRecordPayoutInitiated = () => {
+    setConfirmDialog({
+      open: true,
+      title: "Record Payout Initiated?",
+      description:
+        "Record that the payout transfer has been initiated in your banking portal. This marks the refund as in-transfer, not yet confirmed as paid.",
+      confirmLabel: "Record Initiated",
+      variant: "warning",
+      onConfirm: async () => {
+        setActionLoading(true);
+        setFormError(null);
+        try {
+          const res = await fetch(`/api/returns/${returnId}`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              action: "record_payout_initiated",
+              refundMethod,
+              refundTransactionReference: refundTransactionReference.trim() || null,
+            }),
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || "Failed to record payout initiation");
+          setSaveSuccess("Payout initiation recorded. Payout status marked as in-transfer.");
+          setConfirmDialog(null);
+          await fetchReturnDetail();
+        } catch (err: any) {
+          setFormError(err.message);
+          setConfirmDialog(null);
+        } finally {
+          setActionLoading(false);
+        }
+      },
+    });
   };
 
   const handleConfirmPayoutCompleted = async (e: React.FormEvent) => {
@@ -271,28 +340,39 @@ export default function AdminReturnDetailPage() {
     }
   };
 
-  const handleToggleArchive = async () => {
+  const handleToggleArchive = () => {
     const isCurrentlyArchived = Boolean(returnRecord.isArchived);
     const targetAction = isCurrentlyArchived ? "unarchive_case" : "archive_case";
-    if (!confirm(isCurrentlyArchived ? "Unarchive this return case?" : "Archive this return case? This preserves all evidence and marks the case archived.")) return;
-
-    setActionLoading(true);
-    setFormError(null);
-    try {
-      const res = await fetch(`/api/returns/${returnId}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: targetAction }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Failed to change archive status");
-      setSaveSuccess(isCurrentlyArchived ? "Case unarchived successfully!" : "Case archived successfully!");
-      await fetchReturnDetail();
-    } catch (err: any) {
-      setFormError(err.message);
-    } finally {
-      setActionLoading(false);
-    }
+    setConfirmDialog({
+      open: true,
+      title: isCurrentlyArchived ? "Unarchive Return Case?" : "Archive Return Case?",
+      description: isCurrentlyArchived
+        ? "Restore this return case back to the active queue."
+        : "This preserves all evidence and audit history while marking the case archived.",
+      confirmLabel: isCurrentlyArchived ? "Unarchive Case" : "Archive Case",
+      variant: "primary",
+      onConfirm: async () => {
+        setActionLoading(true);
+        setFormError(null);
+        try {
+          const res = await fetch(`/api/returns/${returnId}`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ action: targetAction }),
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || "Failed to change archive status");
+          setSaveSuccess(isCurrentlyArchived ? "Case unarchived successfully!" : "Case archived successfully!");
+          setConfirmDialog(null);
+          await fetchReturnDetail();
+        } catch (err: any) {
+          setFormError(err.message);
+          setConfirmDialog(null);
+        } finally {
+          setActionLoading(false);
+        }
+      },
+    });
   };
 
   const handleSaveReturn = async (e: React.FormEvent) => {
@@ -417,24 +497,42 @@ export default function AdminReturnDetailPage() {
         (opt) => opt.value === returnRecord.status || allowedPhysicalTransitions.includes(opt.value)
       );
 
-  // All possible refund settlement statuses - 'paid' is strictly executed via Record Refund Payment action
+  // All possible refund settlement statuses - 'paid' is executed via Confirm Refund Paid action,
+  // but must always remain present so settled refunds display cleanly instead of falling back to another option.
+  const isRefundPaidLocked =
+    returnRecord.refundStatus === "paid" && !allowAdminOverride;
+
   const allRefundStatuses = [
     { value: "pending_review", label: "Pending Review (Awaiting Inspection)" },
-    { value: "approved", label: "Approved (Awaiting Payout Execution)" },
+    { value: "approved", label: "Approved (Authorized, Not Paid Yet)" },
     { value: "awaiting_payout", label: "Awaiting Payout Execution" },
-    { value: "pending_payout", label: "Awaiting Payout Execution" },
+    ...(returnRecord.refundStatus === "pending_payout"
+      ? [{ value: "pending_payout", label: "Pending Payout (Legacy)" }]
+      : []),
     { value: "payout_initiated", label: "Payout Initiated via Bank/UPI" },
-    ...(allowAdminOverride ? [{ value: "paid", label: "Paid & Settled (Administrative Override)" }] : []),
+    {
+      value: "paid",
+      label: allowAdminOverride
+        ? "Paid & Settled (Administrative Override)"
+        : "Paid & Settled (Completed)",
+    },
     { value: "not_eligible", label: "Not Eligible (Declined / Failed Condition)" },
     { value: "disputed", label: "Disputed by Customer" },
-    { value: "failed", label: "Payout Transfer Failed" },
+    { value: "payout_failed", label: "Payout Transfer Failed" },
+    ...(returnRecord.refundStatus === "failed"
+      ? [{ value: "failed", label: "Payout Transfer Failed (Legacy)" }]
+      : []),
     { value: "cancelled", label: "Refund Cancelled" },
   ];
 
-  const refundOptions = allowAdminOverride
+  const refundOptions = isRefundPaidLocked
+    ? allRefundStatuses.filter((opt) => opt.value === "paid")
+    : allowAdminOverride
     ? allRefundStatuses
     : allRefundStatuses.filter(
-        (opt) => opt.value === returnRecord.refundStatus || allowedRefundTransitions.includes(opt.value)
+        (opt) =>
+          opt.value === returnRecord.refundStatus ||
+          (opt.value !== "paid" && allowedRefundTransitions.includes(opt.value))
       );
 
   return (
@@ -461,7 +559,7 @@ export default function AdminReturnDetailPage() {
                   : "bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-300 border border-purple-200"
               }`}
             >
-              Physical: {returnRecord.status?.replace(/_/g, " ")}
+              Physical: {PHYSICAL_STATUS_LABELS[returnRecord.status] || returnRecord.status?.replace(/_/g, " ")}
             </span>
             <span
               className={`px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider ${
@@ -476,7 +574,7 @@ export default function AdminReturnDetailPage() {
                   : "bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300 border border-blue-200"
               }`}
             >
-              Refund: {(returnRecord.refundStatus || "pending_review").replace(/_/g, " ")}
+              Refund: {REFUND_STATUS_LABELS[returnRecord.refundStatus || "pending_review"] || (returnRecord.refundStatus || "pending_review").replace(/_/g, " ")}
             </span>
             <span
               className={`px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider ${
@@ -997,9 +1095,10 @@ export default function AdminReturnDetailPage() {
                   Refund Settlement Stage *
                 </label>
                 <select
-                  value={refundStatus}
+                  value={isRefundPaidLocked ? "paid" : refundStatus}
+                  disabled={isRefundPaidLocked}
                   onChange={(e) => setRefundStatus(e.target.value)}
-                  className="w-full px-3 py-2.5 rounded-xl border border-purple-300 dark:border-purple-700 bg-white dark:bg-slate-800 font-bold text-slate-900 dark:text-white text-xs focus:ring-2 focus:ring-purple-500"
+                  className="w-full px-3 py-2.5 rounded-xl border border-purple-300 dark:border-purple-700 bg-white dark:bg-slate-800 font-bold text-slate-900 dark:text-white text-xs focus:ring-2 focus:ring-purple-500 disabled:opacity-70 disabled:cursor-not-allowed"
                 >
                   {refundOptions.map((opt) => (
                     <option key={opt.value} value={opt.value}>
@@ -1007,6 +1106,11 @@ export default function AdminReturnDetailPage() {
                     </option>
                   ))}
                 </select>
+                {isRefundPaidLocked && (
+                  <p className="text-[10px] text-emerald-700 dark:text-emerald-400 font-medium">
+                    Locked because refund payout has been confirmed as Paid &amp; Settled.
+                  </p>
+                )}
               </div>
 
               <div className="grid grid-cols-2 gap-3 pt-1">
@@ -1054,19 +1158,47 @@ export default function AdminReturnDetailPage() {
                   </p>
                 </div>
 
-                <div className="col-span-2">
-                  <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                    Refund Payout Proof Image / Receipt (URL)
+                <div className="col-span-2 space-y-2">
+                  <label className="block font-semibold text-slate-700 dark:text-slate-300">
+                    Refund Payout Proof Image / Receipt
                   </label>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-700 text-white font-semibold text-[11px] cursor-pointer transition">
+                      {uploadingProof ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      ) : (
+                        <Upload className="w-3.5 h-3.5" />
+                      )}
+                      <span>{uploadingProof ? "Uploading..." : "Upload Receipt"}</span>
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp,application/pdf"
+                        disabled={uploadingProof}
+                        className="sr-only"
+                        onChange={(e) => {
+                          handleUploadRefundProof(e.target.files?.[0], "inline");
+                          e.target.value = "";
+                        }}
+                      />
+                    </label>
+                    <span className="text-[10px] text-slate-500 dark:text-slate-400">
+                      Private storage (JPG, PNG, WebP, or PDF) or paste a receipt URL below
+                    </span>
+                  </div>
                   <input
-                    type="url"
-                    placeholder="https://... (screenshot of UPI transfer, bank statement entry, or signed cash slip)"
+                    type="text"
+                    placeholder="/api/files/download/... or https://..."
                     value={refundProofUrl}
                     onChange={(e) => setRefundProofUrl(e.target.value)}
                     className="w-full px-3 py-2 rounded-lg border border-purple-300 dark:border-purple-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-mono text-xs"
                   />
+                  {proofUploadError && (
+                    <p className="text-[11px] text-rose-600 dark:text-rose-400 font-medium">
+                      {proofUploadError}
+                    </p>
+                  )}
                   {refundProofUrl && (
-                    <div className="mt-2 flex items-center gap-2">
+                    <div className="flex items-center gap-2">
                       <button
                         type="button"
                         onClick={() => setPreviewImage(refundProofUrl)}
@@ -1302,18 +1434,46 @@ export default function AdminReturnDetailPage() {
                   />
                 </div>
 
-                <div className="col-span-2">
-                  <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                    Payout Proof Receipt URL *
+                <div className="col-span-2 space-y-2">
+                  <label className="block font-semibold text-slate-700 dark:text-slate-300">
+                    Payout Proof Receipt (Upload or URL) *
                   </label>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-[11px] cursor-pointer transition">
+                      {uploadingProof ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      ) : (
+                        <Upload className="w-3.5 h-3.5" />
+                      )}
+                      <span>{uploadingProof ? "Uploading..." : "Upload Proof Receipt"}</span>
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp,application/pdf"
+                        disabled={uploadingProof}
+                        className="sr-only"
+                        onChange={(e) => {
+                          handleUploadRefundProof(e.target.files?.[0], "modal");
+                          e.target.value = "";
+                        }}
+                      />
+                    </label>
+                    <span className="text-[10px] text-slate-500 dark:text-slate-400">
+                      Stored privately (admin &amp; order owner only)
+                    </span>
+                  </div>
                   <input
-                    type="url"
+                    type="text"
                     required
-                    placeholder="https://... (screenshot of successful UPI payout or bank transfer voucher)"
+                    placeholder="/api/files/download/... or https://... (screenshot or voucher)"
                     value={modalPayoutProof}
                     onChange={(e) => setModalPayoutProof(e.target.value)}
                     className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-mono text-xs"
                   />
+                  {proofUploadError && (
+                    <p className="text-[11px] text-rose-600 dark:text-rose-400 font-medium">
+                      {proofUploadError}
+                    </p>
+                  )}
                 </div>
 
                 <div className="col-span-2">
@@ -1449,6 +1609,21 @@ export default function AdminReturnDetailPage() {
           </div>
         </div>
       )}
+
+      <ConfirmModal
+        open={Boolean(confirmDialog?.open)}
+        title={confirmDialog?.title || ""}
+        description={confirmDialog?.description || ""}
+        confirmLabel={confirmDialog?.confirmLabel || "Confirm"}
+        variant={confirmDialog?.variant || "primary"}
+        loading={actionLoading}
+        onConfirm={() => {
+          if (confirmDialog?.onConfirm) {
+            void confirmDialog.onConfirm();
+          }
+        }}
+        onCancel={() => setConfirmDialog(null)}
+      />
     </div>
   );
 }

@@ -4,6 +4,7 @@ import {
   hashPassword,
   verifyPassword,
   createSession,
+  invalidateOtherUserSessions,
   validateAdminCredentials,
   validateSession,
 } from "../src/lib/auth";
@@ -189,22 +190,19 @@ describe("Profile Management, Password Security & Administrator Precedence", () 
       // Create session 2 (another device session that should be terminated)
       const session2 = await createSession(testCustomerId);
 
-      // Invalidate all sessions except session 1
-      await db
-        .delete(sessions)
-        .where(
-          and(
-            eq(sessions.userId, testCustomerId),
-            ne(sessions.sessionToken, session1.sessionToken)
-          )
-        );
+      // Warm sessionMemoryCache for both sessions first to verify 0ms eviction (Index 30)
+      expect(await validateSession(session1.sessionToken)).not.toBeNull();
+      expect(await validateSession(session2.sessionToken)).not.toBeNull();
+
+      // Invalidate all sessions except session 1 (hashed comparison + cache eviction)
+      await invalidateOtherUserSessions(testCustomerId, session1.sessionToken);
 
       // Session 1 should remain valid
       const valid1 = await validateSession(session1.sessionToken);
       expect(valid1).not.toBeNull();
       expect(valid1?.user.id).toBe(testCustomerId);
 
-      // Session 2 should now be terminated
+      // Session 2 must be terminated immediately (no 30s cache window)
       const valid2 = await validateSession(session2.sessionToken);
       expect(valid2).toBeNull();
     });
@@ -221,11 +219,11 @@ describe("Profile Management, Password Security & Administrator Precedence", () 
     });
 
     it("should prioritize database password hash over environment default after admin updates password", async () => {
-      // Find the admin user in the database
+      // Find the admin@bishnustudio.com user in the database
       const adminUsers = await db
         .select()
         .from(users)
-        .where(eq(users.role, "admin"))
+        .where(eq(users.email, "admin@bishnustudio.com"))
         .limit(1);
 
       expect(adminUsers.length).toBeGreaterThan(0);

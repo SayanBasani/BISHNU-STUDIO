@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { db, isPostgres } from "./index";
+import { db } from "./index";
 
 export const REQUIRED_INDEXES = [
   {
@@ -110,11 +110,7 @@ export async function ensureIndexes() {
       const createSql = sql.raw(
         `CREATE INDEX IF NOT EXISTS ${idx.name} ON ${idx.table} (${idx.columns});`
       );
-      if (isPostgres) {
-        await (db as any).execute(createSql);
-      } else {
-        await (db as any).run(createSql);
-      }
+      await db.execute(createSql);
     } catch (e: any) {
       // Non-fatal if index already exists or table structure differences
       console.warn(`[Index Check] Index ${idx.name}:`, e?.message || e);

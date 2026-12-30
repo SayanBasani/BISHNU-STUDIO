@@ -3,11 +3,13 @@
 import React, { useState, useEffect, Suspense } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { useShopSettings } from "@/context/ShopSettingsContext";
 import { ShieldAlert, Send, Clock, CheckCircle2, AlertTriangle, ArrowLeft } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
 function BlockedContent() {
+  const { shop } = useShopSettings();
   const searchParams = useSearchParams();
   const userId = searchParams.get("userId") || "";
   const initialReason = searchParams.get("reason") || "Account restriction due to security or policy terms.";
@@ -118,7 +120,7 @@ function BlockedContent() {
           </div>
           <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Account Access Restricted</h1>
           <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
-            Your Bishnu Studio account is currently suspended from customer access.
+            Your {shop.shopName} account is currently suspended from customer access.
           </p>
         </div>
 
@@ -182,12 +184,18 @@ function BlockedContent() {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                  <label
+                    htmlFor="blocked-contact-email"
+                    className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1"
+                  >
                     Contact Email Address *
                   </label>
                   <input
+                    id="blocked-contact-email"
+                    name="contactEmail"
                     type="email"
                     required
+                    autoComplete="email"
                     value={contactEmail}
                     onChange={(e) => setContactEmail(e.target.value)}
                     placeholder="name@example.com"
@@ -195,12 +203,18 @@ function BlockedContent() {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                  <label
+                    htmlFor="blocked-contact-phone"
+                    className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1"
+                  >
                     Contact Phone Number *
                   </label>
                   <input
+                    id="blocked-contact-phone"
+                    name="contactPhone"
                     type="tel"
                     required
+                    autoComplete="tel"
                     value={contactPhone}
                     onChange={(e) => setContactPhone(e.target.value)}
                     placeholder="10-digit mobile number"
@@ -210,10 +224,15 @@ function BlockedContent() {
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                <label
+                  htmlFor="blocked-appeal-category"
+                  className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1"
+                >
                   Appeal Category
                 </label>
                 <select
+                  id="blocked-appeal-category"
+                  name="category"
                   value={category}
                   onChange={(e) => setCategory(e.target.value)}
                   className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -228,7 +247,10 @@ function BlockedContent() {
 
               <div>
                 <div className="flex justify-between items-center mb-1">
-                  <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+                  <label
+                    htmlFor="blocked-appeal-message"
+                    className="text-xs font-medium text-slate-700 dark:text-slate-300"
+                  >
                     Appeal Explanation *
                   </label>
                   <span className="text-[11px] text-slate-400">
@@ -236,6 +258,8 @@ function BlockedContent() {
                   </span>
                 </div>
                 <textarea
+                  id="blocked-appeal-message"
+                  name="message"
                   rows={4}
                   required
                   maxLength={1000}
@@ -273,7 +297,7 @@ function BlockedContent() {
               href="/contact"
               className="text-blue-600 dark:text-blue-400 hover:underline"
             >
-              Contact Bishnu Studio Support
+              Contact {shop.shopName} Support
             </Link>
           </div>
         </div>

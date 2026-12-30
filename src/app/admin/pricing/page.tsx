@@ -287,7 +287,7 @@ export default function AdminPricingPage() {
                   </div>
                 </div>
 
-                <span className="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                <span className="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 whitespace-nowrap shrink-0">
                   Active in Catalog
                 </span>
               </div>
@@ -307,19 +307,34 @@ export default function AdminPricingPage() {
                   <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-slate-700 dark:text-slate-300">
                     {srv.options?.map((opt) => {
                       if (!opt.priceId) {
+                        const isSelectorOption =
+                          srv.key === "document_print" &&
+                          ["paper_size", "size", "print_mode", "sides"].includes(opt.group);
+
                         return (
                           <tr key={opt.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40">
-                            <td className="py-3 px-4 font-semibold text-slate-900 dark:text-white">
-                              {opt.name}
+                            <td className="py-3 px-4">
+                              <span className="font-semibold text-slate-900 dark:text-white block">
+                                {opt.name}
+                              </span>
+                              <span className="text-[10px] text-slate-400 dark:text-slate-500 capitalize">
+                                Group: {opt.group.replace(/_/g, " ")}
+                              </span>
                             </td>
                             <td className="py-3 px-3 font-mono text-[11px] text-slate-500 dark:text-slate-400">
                               {opt.key}
                             </td>
-                            <td className="py-3 px-3">{opt.unit}</td>
+                            <td className="py-3 px-3 capitalize">{opt.unit.replace(/_/g, " ")}</td>
                             <td className="py-3 px-3" colSpan={3}>
-                              <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/50 px-2 py-0.5 rounded border border-amber-200 dark:border-amber-800">
-                                <AlertCircle className="w-3.5 h-3.5" /> Price record not initialized
-                              </span>
+                              {isSelectorOption ? (
+                                <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/50 px-2.5 py-1 rounded-lg border border-blue-200 dark:border-blue-800/70">
+                                  <Info className="w-3.5 h-3.5 shrink-0" /> Base selector option — priced via combination rate rows
+                                </span>
+                              ) : (
+                                <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/50 px-2 py-0.5 rounded border border-amber-200 dark:border-amber-800">
+                                  <AlertCircle className="w-3.5 h-3.5" /> Price record not initialized
+                                </span>
+                              )}
                             </td>
                           </tr>
                         );

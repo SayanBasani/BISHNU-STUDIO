@@ -4,6 +4,10 @@ import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { formatINR, formatDate } from "@/lib/utils";
 import {
+  PHYSICAL_STATUS_LABELS,
+  REFUND_STATUS_LABELS,
+} from "@/lib/return-state-machine";
+import {
   RotateCcw,
   Search,
   Filter,
@@ -195,16 +199,16 @@ export default function AdminReturnsPage() {
                     </td>
                     <td className="py-3.5 px-4">
                       <span
-                        className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider border ${getStatusBadge(
+                        className={`inline-block whitespace-nowrap px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider border ${getStatusBadge(
                           ret.status
                         )}`}
                       >
-                        {ret.status?.replace(/_/g, " ")}
+                        {PHYSICAL_STATUS_LABELS[ret.status] || ret.status?.replace(/_/g, " ")}
                       </span>
                     </td>
                     <td className="py-3.5 px-4">
                       <span
-                        className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
+                        className={`inline-block whitespace-nowrap px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
                           ret.refundStatus === "paid"
                             ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-200"
                             : ret.refundStatus === "disputed"
@@ -214,7 +218,8 @@ export default function AdminReturnsPage() {
                             : "bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300 border border-blue-200"
                         }`}
                       >
-                        {(ret.refundStatus || "pending_review").replace(/_/g, " ")}
+                        {REFUND_STATUS_LABELS[ret.refundStatus || "pending_review"] ||
+                          (ret.refundStatus || "pending_review").replace(/_/g, " ")}
                       </span>
                     </td>
                     <td className="py-3.5 px-4 text-slate-500 font-mono text-[11px]">

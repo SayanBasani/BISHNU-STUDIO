@@ -3,6 +3,7 @@ import { getAuthSession } from "@/lib/auth";
 import { db } from "@/db";
 import { dbSyncHistory } from "@/db/schema";
 import { desc } from "drizzle-orm";
+import { safeApiError } from "@/lib/errors";
 
 export const dynamic = "force-dynamic";
 
@@ -30,10 +31,10 @@ export async function GET(req: NextRequest) {
       history,
     });
   } catch (error: any) {
-    console.error("[Database History API] Error fetching history:", error);
-    return NextResponse.json(
-      { error: "Failed to fetch database synchronization history: " + error.message },
-      { status: 500 }
+    return safeApiError(
+      error,
+      "Failed to fetch database synchronization history.",
+      { context: "Database History API" }
     );
   }
 }

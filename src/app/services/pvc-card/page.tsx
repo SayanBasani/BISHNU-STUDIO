@@ -6,7 +6,9 @@ import { useRouter } from "next/navigation";
 import { useCart } from "@/context/CartContext";
 import { useAuth } from "@/context/AuthContext";
 import FileUpload from "@/components/FileUpload";
-import { formatINR } from "@/lib/utils";
+import MobileStickyOrderBar from "@/components/ui/MobileStickyOrderBar";
+import ServiceSpecPreview from "@/components/ui/ServiceSpecPreview";
+import { formatINR, formatServiceOptionLabel, formatCountLabel } from "@/lib/utils";
 import { createDirectServiceIntent, saveCheckoutIntent } from "@/lib/checkout";
 import {
   CreditCard,
@@ -43,22 +45,23 @@ export default function PvcCardPage() {
   const [added, setAdded] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Recalculate price dynamically whenever docType or copies changes
+  // Recalculate price dynamically (debounced) whenever docType or copies changes
   useEffect(() => {
-    let isCancelled = false;
-    const fetchPrice = async () => {
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
       setCalculating(true);
       try {
         const res = await fetch("/api/pricing/calculate", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
+          signal: controller.signal,
           body: JSON.stringify({
             serviceType: "pvc_card",
             payload: { documentType, copies },
           }),
         });
         const data = await res.json();
-        if (data.success && !isCancelled) {
+        if (data.success && !controller.signal.aborted) {
           setPriceData({
             unitPrice: data.unitPrice,
             totalPrice: data.totalPrice,
@@ -66,15 +69,17 @@ export default function PvcCardPage() {
           });
         }
       } catch (err) {
-        console.error("Price calculate failed:", err);
+        if ((err as Error)?.name !== "AbortError") {
+          console.error("Price calculate failed:", err);
+        }
       } finally {
-        if (!isCancelled) setCalculating(false);
+        if (!controller.signal.aborted) setCalculating(false);
       }
-    };
+    }, 220);
 
-    fetchPrice();
     return () => {
-      isCancelled = true;
+      clearTimeout(timer);
+      controller.abort();
     };
   }, [documentType, copies]);
 
@@ -92,24 +97,13 @@ export default function PvcCardPage() {
   };
 
   const buildServiceItem = () => {
-    const docName =
-      documentType === "aadhaar"
-        ? "Aadhaar Card"
-        : documentType === "pan"
-        ? "PAN Card"
-        : documentType === "dl"
-        ? "Driving Licence"
-        : documentType === "voter"
-        ? "Voter ID Card"
-        : documentType === "ration"
-        ? "Ration Card"
-        : "Custom ID Card";
+    const docName = formatServiceOptionLabel(documentType);
 
     return {
       id: `cart_pvc_${Date.now()}`,
       itemType: "pvc_card" as const,
       name: `${docName} PVC Card Printing`,
-      description: `${copies} ${copies === 1 ? "Card" : "Cards"} | File: ${uploadedFile.originalFilename}`,
+      description: `${formatCountLabel(copies, "Card")} | File: ${uploadedFile.originalFilename}`,
       quantity: copies,
       unitPrice: priceData.unitPrice,
       totalPrice: priceData.totalPrice,
@@ -149,7 +143,7 @@ export default function PvcCardPage() {
   };
 
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-10">
+    <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10 pb-24 lg:pb-10 space-y-10">
       {/* Page Header */}
       <div className="space-y-3">
         <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-100 dark:bg-blue-950/80 text-blue-800 dark:text-blue-300 text-xs font-semibold">
@@ -297,8 +291,14 @@ export default function PvcCardPage() {
           </div>
         </div>
 
-        {/* Right: Price Breakdown & Security Guarantee */}
+        {/* Right: Live Preview, Price Breakdown & Security Guarantee */}
         <div className="lg:col-span-5 space-y-6">
+          <ServiceSpecPreview
+            serviceType="pvc_card"
+            documentType={documentType}
+            copies={copies}
+          />
+
           {/* Price Snapshot Card */}
           <div className="bg-white dark:bg-slate-900 rounded-2xl border border-gray-200 dark:border-slate-800 p-6 space-y-5 shadow-sm">
             <h3 className="font-bold text-gray-900 dark:text-white border-b border-gray-100 dark:border-slate-800 pb-3 flex items-center justify-between">
@@ -311,8 +311,8 @@ export default function PvcCardPage() {
             <div className="space-y-2 text-sm text-gray-600 dark:text-gray-300">
               <div className="flex justify-between">
                 <span>Selected Card:</span>
-                <span className="font-semibold text-gray-900 dark:text-white capitalize">
-                  {documentType}
+                <span className="font-semibold text-gray-900 dark:text-white text-right">
+                  {formatServiceOptionLabel(documentType)}
                 </span>
               </div>
               <div className="flex justify-between">
@@ -324,7 +324,7 @@ export default function PvcCardPage() {
               <div className="flex justify-between">
                 <span>Quantity:</span>
                 <span className="font-semibold text-gray-900 dark:text-white">
-                  {copies} {copies === 1 ? "copy" : "copies"}
+                  {formatCountLabel(copies, "copy", "copies")}
                 </span>
               </div>
             </div>
@@ -332,10 +332,16 @@ export default function PvcCardPage() {
             <div className="border-t border-gray-200 dark:border-slate-800 pt-3 flex items-baseline justify-between">
               <span className="font-bold text-gray-900 dark:text-white text-base">Estimated Total:</span>
               <div className="text-right">
-                <span className="text-2xl font-extrabold text-blue-600 dark:text-blue-400">
-                  {calculating ? "..." : formatINR(priceData.totalPrice)}
+                <span
+                  className={`text-2xl font-extrabold text-blue-600 dark:text-blue-400 transition-opacity ${
+                    calculating ? "opacity-60" : "opacity-100"
+                  }`}
+                >
+                  {formatINR(priceData.totalPrice)}
                 </span>
-                <p className="text-[10px] text-gray-400 dark:text-slate-500">Taxes included</p>
+                <p className="text-[10px] text-gray-400 dark:text-slate-500">
+                  {calculating ? "Updating quote..." : "Taxes included"}
+                </p>
               </div>
             </div>
           </div>
@@ -366,6 +372,17 @@ export default function PvcCardPage() {
           </div>
         </div>
       </div>
+
+      <MobileStickyOrderBar
+        totalAmount={priceData.totalPrice}
+        calculating={calculating}
+        subtitle={`${formatServiceOptionLabel(documentType)} · ${formatCountLabel(copies, "card")}`}
+        primaryLabel="Order Now"
+        onPrimary={handleDirectOrder}
+        secondaryLabel={added ? "Added" : "Add"}
+        onSecondary={handleAddToCart}
+        secondaryActive={added}
+      />
     </div>
   );
 }

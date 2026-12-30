@@ -4,7 +4,6 @@ import { db } from "@/db";
 import { orderReturns, orders } from "@/db/schema";
 import { recordOrderEvent } from "@/lib/order-timeline";
 import { logAuditEvent } from "@/lib/audit";
-import { recordMutationIfInFallback } from "@/lib/db-sync";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 
@@ -18,7 +17,7 @@ const disputeSchema = z.object({
 
 export async function POST(
   req: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const auth = await getAuthSession();
@@ -29,12 +28,12 @@ export async function POST(
       );
     }
 
-    const { id } = params;
+    const { id } = await params;
     const body = await req.json();
     const validation = disputeSchema.safeParse(body);
     if (!validation.success) {
       return NextResponse.json(
-        { error: validation.error.errors[0].message },
+        { error: validation.error.issues[0].message },
         { status: 400 }
       );
     }
@@ -71,19 +70,6 @@ export async function POST(
         updatedAt: now,
       })
       .where(eq(orderReturns.id, id));
-
-    await recordMutationIfInFallback(db, {
-      entityType: "order_returns",
-      entityId: id,
-      operation: "UPDATE",
-      payload: {
-        id,
-        refundStatus: "disputed",
-        refundDisputeReason: disputeReason,
-        refundDisputedAt: now,
-        updatedAt: now,
-      },
-    });
 
     const orderRows = await db
       .select()

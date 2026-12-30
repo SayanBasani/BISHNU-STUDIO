@@ -112,7 +112,7 @@ function AdminProductsContent() {
     setStockQuantity("50");
     setImages([
       {
-        imageUrl: "https://images.unsplash.com/photo-1586075010923-2dd4570fb338?auto=format&fit=crop&w=600&q=80",
+        imageUrl: "/placeholder-product.svg",
         isPrimary: true,
         sortOrder: 0,
       },
@@ -347,16 +347,16 @@ function AdminProductsContent() {
         <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider">
+              <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider text-[11px]">
                 <tr>
-                  <th className="py-3 px-4">Primary Image</th>
-                  <th className="py-3 px-4">Name & SKU</th>
-                  <th className="py-3 px-4">Category</th>
-                  <th className="py-3 px-4">Price</th>
-                  <th className="py-3 px-4">Inventory</th>
-                  <th className="py-3 px-4">Gallery</th>
-                  <th className="py-3 px-4">Status</th>
-                  <th className="py-3 px-4 text-right">Actions</th>
+                  <th className="py-3 px-2.5">Image</th>
+                  <th className="py-3 px-2.5">Name & SKU</th>
+                  <th className="py-3 px-2.5">Category</th>
+                  <th className="py-3 px-2.5">Price</th>
+                  <th className="py-3 px-2.5">Inventory</th>
+                  <th className="py-3 px-2.5">Gallery</th>
+                  <th className="py-3 px-2.5">Status</th>
+                  <th className="py-3 px-2.5 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-slate-700 dark:text-slate-300">
@@ -364,23 +364,23 @@ function AdminProductsContent() {
                   const imageCount = p.imageList?.length || p.images?.length || 1;
                   return (
                     <tr key={p.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition">
-                      <td className="py-3 px-4">
+                      <td className="py-3 px-2.5">
                         <img
                           src={p.primaryImage}
                           alt={p.name}
-                          className="w-10 h-10 object-cover rounded-lg border border-slate-200 dark:border-slate-700"
+                          className="w-9 h-9 object-cover rounded-lg border border-slate-200 dark:border-slate-700 shrink-0"
                         />
                       </td>
-                      <td className="py-3 px-4 max-w-xs">
-                        <p className="font-bold text-slate-900 dark:text-white truncate">{p.name}</p>
-                        <p className="text-[10px] font-mono text-slate-400">
+                      <td className="py-3 px-2.5 max-w-[175px]">
+                        <p className="font-bold text-slate-900 dark:text-white truncate" title={p.name}>{p.name}</p>
+                        <p className="text-[10px] font-mono text-slate-400 truncate">
                           {p.sku}
                         </p>
                       </td>
-                      <td className="py-3 px-4 text-slate-600 dark:text-slate-300 font-medium">
+                      <td className="py-3 px-2.5 text-slate-600 dark:text-slate-300 font-medium max-w-[115px] truncate">
                         {p.categoryName}
                       </td>
-                      <td className="py-3 px-4 font-bold text-slate-900 dark:text-white font-mono">
+                      <td className="py-3 px-2.5 font-bold text-slate-900 dark:text-white font-mono whitespace-nowrap">
                         {formatINR(p.discountedPrice || p.price)}
                         {p.discountedPrice && (
                           <span className="text-[10px] text-slate-400 line-through block font-normal">
@@ -388,7 +388,7 @@ function AdminProductsContent() {
                           </span>
                         )}
                       </td>
-                      <td className="py-3 px-4">
+                      <td className="py-3 px-2.5 whitespace-nowrap">
                         {p.stockQuantity <= 0 ? (
                           <span className="text-rose-600 dark:text-rose-400 font-bold">Out of stock</span>
                         ) : p.stockQuantity < 10 ? (
@@ -401,12 +401,12 @@ function AdminProductsContent() {
                           </span>
                         )}
                       </td>
-                      <td className="py-3 px-4">
+                      <td className="py-3 px-2.5 whitespace-nowrap">
                         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
                           <ImageIcon className="w-3 h-3" /> {imageCount} {imageCount === 1 ? "photo" : "photos"}
                         </span>
                       </td>
-                      <td className="py-3 px-4">
+                      <td className="py-3 px-2.5 whitespace-nowrap">
                         <span
                           className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
                             p.isAvailable
@@ -417,7 +417,7 @@ function AdminProductsContent() {
                           {p.isAvailable ? "Available" : "Hidden"}
                         </span>
                       </td>
-                      <td className="py-3 px-4 text-right space-x-1">
+                      <td className="py-3 px-2.5 text-right whitespace-nowrap space-x-1">
                         <button
                           onClick={() => handleOpenEdit(p)}
                           className="p-1.5 rounded-lg text-purple-600 dark:text-purple-400 hover:bg-purple-50 dark:hover:bg-purple-950/40 transition"

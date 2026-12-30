@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import { useTheme } from "@/context/ThemeContext";
+import { useShopSettings } from "@/context/ShopSettingsContext";
 import {
   LayoutDashboard,
   Package,
@@ -52,7 +53,8 @@ export default function AdminLayout({
   const { theme, toggleTheme } = useTheme();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
-  const [adminBrandName, setAdminBrandName] = useState("Bishnu Studio");
+  const { shop } = useShopSettings();
+  const adminBrandName = shop.shopName || "Bishnu Studio";
   const mobileNavRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -73,16 +75,6 @@ export default function AdminLayout({
       return next;
     });
   };
-
-  useEffect(() => {
-    fetch("/api/settings/shop")
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        const payload = data?.settings || data?.shop;
-        if (payload?.shopName) setAdminBrandName(payload.shopName);
-      })
-      .catch(() => {});
-  }, []);
 
   useEffect(() => {
     if (pathname === "/admin/login") return;
@@ -199,11 +191,16 @@ export default function AdminLayout({
           <div className="space-y-1">
             {section.items.map((item) => {
               const Icon = item.icon;
-              const isActive =
-                item.href === "/admin"
-                  ? pathname === "/admin"
-                  : pathname === item.href ||
-                    (item.href !== "/admin/orders" && pathname.startsWith(item.href));
+              const exactOnlyRoutes = new Set([
+                "/admin",
+                "/admin/orders",
+                "/admin/payments",
+                "/admin/customers",
+                "/admin/settings",
+              ]);
+              const isActive = exactOnlyRoutes.has(item.href)
+                ? pathname === item.href
+                : pathname === item.href || pathname.startsWith(`${item.href}/`);
 
               return (
                 <Link
@@ -282,34 +279,39 @@ export default function AdminLayout({
   return (
     <div className="h-screen h-[100dvh] flex flex-col md:flex-row overflow-hidden bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 transition-colors">
       {/* Mobile Header Bar */}
-      <div className="md:hidden flex items-center justify-between px-4 py-3 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 shrink-0 z-20">
-        <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-purple-600 to-indigo-600 text-white flex items-center justify-center shadow">
+      <div className="md:hidden flex items-center justify-between gap-2 px-3 sm:px-4 py-3 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 shrink-0 z-20">
+        <div className="flex items-center gap-2.5 min-w-0 flex-1">
+          <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-purple-600 to-indigo-600 text-white flex items-center justify-center shadow shrink-0">
             <ShieldCheck className="w-4 h-4" />
           </div>
-          <div>
-            <span className="font-bold text-slate-900 dark:text-white text-xs block leading-tight">
+          <div className="min-w-0">
+            <span className="font-bold text-slate-900 dark:text-white text-xs block leading-tight truncate">
               Admin Console
             </span>
-            <span className="text-[10px] font-semibold text-purple-600 dark:text-purple-400 block leading-tight">
+            <span
+              className="text-[10px] font-semibold text-purple-600 dark:text-purple-400 block leading-tight truncate"
+              title={adminBrandName}
+            >
               {adminBrandName}
             </span>
           </div>
         </div>
 
-        <div className="flex items-center gap-1.5 sm:gap-2">
-          <NotificationBell scope="admin" viewAllUrl="/admin/notifications" />
+        <div className="flex items-center gap-2 shrink-0 pr-0.5">
+          <div className="relative overflow-visible shrink-0">
+            <NotificationBell scope="admin" viewAllUrl="/admin/notifications" />
+          </div>
           <button
             onClick={toggleTheme}
             title={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
-            className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
+            className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition shrink-0"
           >
             {theme === "dark" ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-slate-600" />}
           </button>
           <button
             onClick={() => setMobileOpen(true)}
             aria-label="Open Admin Menu"
-            className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
+            className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition shrink-0"
           >
             <Menu className="w-5 h-5" />
           </button>
@@ -326,45 +328,50 @@ export default function AdminLayout({
       )}
 
       {/* Mobile Slide-Over Drawer */}
-      <aside
-        ref={mobileNavRef}
-        className={`fixed inset-y-0 left-0 w-72 max-w-[85vw] h-full max-h-[100dvh] bg-white dark:bg-slate-900 text-slate-700 dark:text-gray-300 z-50 flex flex-col shadow-2xl transition-transform duration-300 ease-in-out md:hidden border-r border-slate-200 dark:border-slate-800 ${
-          mobileOpen ? "translate-x-0" : "-translate-x-full"
-        }`}
-        aria-label="Mobile Admin Navigation Drawer"
-      >
-        {/* Mobile Drawer Header */}
-        <div className="p-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between shrink-0">
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-purple-600 to-indigo-600 text-white flex items-center justify-center shadow">
-              <ShieldCheck className="w-4 h-4" />
+      {mobileOpen && (
+        <aside
+          ref={mobileNavRef}
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-y-0 left-0 w-72 max-w-[85vw] h-full max-h-[100dvh] bg-white dark:bg-slate-900 text-slate-700 dark:text-gray-300 z-50 flex flex-col shadow-2xl md:hidden border-r border-slate-200 dark:border-slate-800"
+          aria-label="Mobile Admin Navigation Drawer"
+        >
+          {/* Mobile Drawer Header */}
+          <div className="p-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2 shrink-0">
+            <div className="flex items-center gap-2.5 min-w-0 flex-1">
+              <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-purple-600 to-indigo-600 text-white flex items-center justify-center shadow shrink-0">
+                <ShieldCheck className="w-4 h-4" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <span className="font-bold text-slate-900 dark:text-white text-xs block truncate">
+                  Admin Console
+                </span>
+                <span
+                  className="text-[10px] font-semibold text-purple-600 dark:text-purple-400 block -mt-0.5 truncate"
+                  title={adminBrandName}
+                >
+                  {adminBrandName}
+                </span>
+              </div>
             </div>
-            <div>
-              <span className="font-bold text-slate-900 dark:text-white text-xs block">
-                Admin Console
-              </span>
-              <span className="text-[10px] font-semibold text-purple-600 dark:text-purple-400 block -mt-0.5">
-                {adminBrandName}
-              </span>
-            </div>
+            <button
+              onClick={() => setMobileOpen(false)}
+              aria-label="Close menu"
+              className="p-1.5 rounded-lg text-slate-500 hover:text-slate-800 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition shrink-0"
+            >
+              <X className="w-5 h-5" />
+            </button>
           </div>
-          <button
-            onClick={() => setMobileOpen(false)}
-            aria-label="Close menu"
-            className="p-1.5 rounded-lg text-slate-500 hover:text-slate-800 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
 
-        {/* Mobile Scrollable Navigation List */}
-        <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain">
-          {renderNavItems()}
-        </div>
+          {/* Mobile Scrollable Navigation List */}
+          <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain">
+            {renderNavItems()}
+          </div>
 
-        {/* Mobile Drawer Footer */}
-        {renderProfileFooter()}
-      </aside>
+          {/* Mobile Drawer Footer */}
+          {renderProfileFooter()}
+        </aside>
+      )}
 
       {/* Desktop Fixed Viewport Sidebar */}
       <aside
@@ -374,24 +381,50 @@ export default function AdminLayout({
         aria-label="Desktop Admin Sidebar"
       >
         {/* Brand Header */}
-        <div className={`p-4 border-b border-slate-200 dark:border-slate-800 flex items-center ${sidebarCollapsed ? "flex-col gap-3 justify-center" : "justify-between"} shrink-0`}>
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-purple-600 to-indigo-600 text-white flex items-center justify-center shadow shrink-0">
-              <ShieldCheck className="w-5 h-5" />
-            </div>
-            {!sidebarCollapsed && (
-              <div className="truncate">
-                <span className="font-bold text-slate-900 dark:text-white text-sm block truncate">
-                  Admin Console
-                </span>
-                <span className="text-[11px] font-semibold text-purple-600 dark:text-purple-400 block -mt-0.5 truncate">
-                  {adminBrandName}
-                </span>
+        <div
+          className={`p-3.5 border-b border-slate-200 dark:border-slate-800 flex ${
+            sidebarCollapsed
+              ? "flex-col gap-3 items-center justify-center"
+              : "flex-col gap-2.5"
+          } shrink-0`}
+        >
+          <div className="flex items-center justify-between gap-2 w-full">
+            <div className="flex items-center gap-2.5 min-w-0 flex-1">
+              <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-purple-600 to-indigo-600 text-white flex items-center justify-center shadow shrink-0">
+                <ShieldCheck className="w-5 h-5" />
               </div>
+              {!sidebarCollapsed && (
+                <div className="min-w-0 flex-1">
+                  <span className="font-bold text-slate-900 dark:text-white text-sm block leading-tight">
+                    Admin Console
+                  </span>
+                  <span
+                    className="text-[11px] font-semibold text-purple-600 dark:text-purple-400 block truncate leading-tight"
+                    title={adminBrandName}
+                  >
+                    {adminBrandName}
+                  </span>
+                </div>
+              )}
+            </div>
+
+            {!sidebarCollapsed && (
+              <button
+                onClick={toggleSidebar}
+                title="Collapse sidebar"
+                aria-label="Collapse sidebar"
+                className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition shrink-0"
+              >
+                <ChevronLeft className="w-4 h-4" />
+              </button>
             )}
           </div>
 
-          <div className={`flex items-center ${sidebarCollapsed ? "flex-col gap-2" : "gap-1"}`}>
+          <div
+            className={`flex items-center ${
+              sidebarCollapsed ? "flex-col gap-2" : "justify-end gap-1.5"
+            }`}
+          >
             <NotificationBell scope="admin" viewAllUrl="/admin/notifications" />
             <button
               onClick={toggleTheme}
@@ -400,14 +433,16 @@ export default function AdminLayout({
             >
               {theme === "dark" ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-slate-600" />}
             </button>
-            <button
-              onClick={toggleSidebar}
-              title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
-              aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
-              className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition"
-            >
-              {sidebarCollapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
-            </button>
+            {sidebarCollapsed && (
+              <button
+                onClick={toggleSidebar}
+                title="Expand sidebar"
+                aria-label="Expand sidebar"
+                className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition"
+              >
+                <ChevronRight className="w-4 h-4" />
+              </button>
+            )}
           </div>
         </div>
 
@@ -420,11 +455,11 @@ export default function AdminLayout({
         {renderProfileFooter(sidebarCollapsed)}
       </aside>
 
-      {/* Main Content Area - Independently Scrollable */}
+      {/* Main Content Area - Independently Scrollable (outer RootLayout already provides <main>) */}
       <div className="flex-1 min-h-0 overflow-y-auto">
-        <main className="p-4 sm:p-6 lg:p-10 max-w-7xl mx-auto w-full">
+        <div className="p-4 sm:p-6 lg:p-10 max-w-7xl mx-auto w-full">
           {children}
-        </main>
+        </div>
       </div>
     </div>
   );

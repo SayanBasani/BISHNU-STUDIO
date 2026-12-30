@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAuthSession } from "@/lib/auth";
+import { safeApiError } from "@/lib/errors";
+import { redactErrorForLog } from "@/lib/log-sanitizer";
 import { db } from "@/db";
 import {
   shopUpiAccounts,
@@ -45,8 +47,13 @@ export async function GET(req: NextRequest) {
     const searchQuery = (searchParams.get("search") || "").trim();
     const startDateParam = searchParams.get("startDate");
     const endDateParam = searchParams.get("endDate");
-    const page = Math.max(1, parseInt(searchParams.get("page") || "1", 10));
-    const limit = Math.min(100, Math.max(5, parseInt(searchParams.get("limit") || "20", 10)));
+    const page = Math.max(1, parseInt(searchParams.get("page") || "1", 10) || 1);
+    const limit = Math.min(100, Math.max(5, parseInt(searchParams.get("limit") || "20", 10) || 20));
+    const accountPage = Math.max(1, parseInt(searchParams.get("accountPage") || "1", 10) || 1);
+    const accountLimit = Math.min(
+      50,
+      Math.max(5, parseInt(searchParams.get("accountLimit") || "10", 10) || 10)
+    );
 
     // 1. Fetch all receiving accounts & active account
     const accounts = await getAllUpiAccounts();
@@ -189,9 +196,31 @@ export async function GET(req: NextRequest) {
       receivingAccountName: r.receivingAccountNameSnapshot || "Primary Account",
     }));
 
+    const accountsTotal = accountMetrics.length;
+    const accountsTotalPages = Math.max(1, Math.ceil(accountsTotal / accountLimit));
+    const safeAccountPage = Math.min(accountPage, accountsTotalPages);
+    const accountOffset = (safeAccountPage - 1) * accountLimit;
+    const pagedAccounts = accountMetrics.slice(
+      accountOffset,
+      accountOffset + accountLimit
+    );
+    const accountOptions = accountMetrics.slice(0, 50).map((acc) => ({
+      id: acc.id,
+      accountDisplayName: acc.accountDisplayName,
+      upiId: acc.upiId,
+      isActive: acc.isActive,
+    }));
+
     return NextResponse.json({
       success: true,
-      accounts: accountMetrics,
+      accounts: pagedAccounts,
+      accountOptions,
+      accountsPagination: {
+        page: safeAccountPage,
+        limit: accountLimit,
+        total: accountsTotal,
+        totalPages: accountsTotalPages,
+      },
       activeAccount,
       overallMetrics: {
         totalVerifiedRevenue: Math.round(totalVerifiedRevenue * 100) / 100,
@@ -208,7 +237,7 @@ export async function GET(req: NextRequest) {
       },
     });
   } catch (error: any) {
-    console.error("Payment reconciliation error:", error);
+    console.error("Payment reconciliation error:", redactErrorForLog(error));
     return NextResponse.json(
       { error: "Failed to retrieve payment reconciliation data." },
       { status: 500 }
@@ -230,7 +259,7 @@ export async function POST(req: NextRequest) {
     const validation = switchAccountSchema.safeParse(body);
     if (!validation.success) {
       return NextResponse.json(
-        { error: validation.error.errors[0].message },
+        { error: validation.error.issues[0].message },
         { status: 400 }
       );
     }
@@ -269,10 +298,9 @@ export async function POST(req: NextRequest) {
       account: newAccount,
     });
   } catch (error: any) {
-    console.error("Switch UPI account error:", error);
-    return NextResponse.json(
-      { error: error?.message || "Failed to switch active UPI account." },
-      { status: 500 }
-    );
+    return safeApiError(error, "Failed to switch active UPI account.", {
+      context: "Switch UPI Account",
+      allowMessagePatterns: [/^Invalid UPI/i],
+    });
   }
 }

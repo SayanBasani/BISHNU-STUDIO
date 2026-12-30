@@ -26,6 +26,7 @@ import {
   Info,
 } from "lucide-react";
 import { formatINR } from "@/lib/utils";
+import { useShopSettings } from "@/context/ShopSettingsContext";
 
 interface OrderInfo {
   id: string;
@@ -102,6 +103,7 @@ export default function CheckoutPaymentPage() {
   const [copiedAmount, setCopiedAmount] = useState(false);
   const [showResubmitForm, setShowResubmitForm] = useState(false);
   const [appLaunched, setAppLaunched] = useState(false);
+  const { shop } = useShopSettings();
   const [showBankLimitHelp, setShowBankLimitHelp] = useState(false);
 
   const fetchPaymentDetails = async () => {
@@ -323,7 +325,7 @@ export default function CheckoutPaymentPage() {
                   Your UPI Payment has been confirmed!
                 </h2>
                 <p className="text-xs text-emerald-800/80 dark:text-emerald-300/80 mt-1">
-                  Thank you! Bishnu Studio has verified your payment of {formatINR(order.totalAmount)}. Your order is in production.
+                  Thank you! {shop.shopName} has verified your payment of {formatINR(order.totalAmount)}. Your order is confirmed.
                 </p>
                 {latestSubmission?.transactionId && (
                   <p className="text-xs font-mono text-emerald-900 dark:text-emerald-200 mt-2">
@@ -482,7 +484,7 @@ export default function CheckoutPaymentPage() {
             <div>
               <span className="font-bold block">Returned from your UPI application?</span>
               <p className="mt-0.5">
-                If your payment was completed, save your payment receipt screenshot and copy the 12-digit <strong>UPI Ref ID / UTR</strong>. Submit both below so Bishnu Studio can verify your payment and confirm your order.
+                If your payment was completed, save your payment receipt screenshot and copy the 12-digit <strong>UPI Ref ID / UTR</strong>. Submit both below so {shop.shopName} can verify your payment and confirm your order.
               </p>
             </div>
           </div>
@@ -541,7 +543,7 @@ export default function CheckoutPaymentPage() {
                   <div className="bg-white p-4 rounded-2xl shadow-md border border-slate-200">
                     <img
                       src={config.qrCodeDataUrl}
-                      alt="Bishnu Studio UPI QR Code"
+                      alt={`${config.merchantName || shop.shopName} UPI QR Code`}
                       className="w-56 h-56 sm:w-64 sm:h-64 object-contain"
                     />
                   </div>
@@ -555,7 +557,7 @@ export default function CheckoutPaymentPage() {
                 <div className="text-center space-y-1">
                   <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 text-xs font-semibold">
                     <ShieldCheck className="w-3.5 h-3.5" />
-                    Verified Payee: {config.merchantName || "Bishnu Studio"}
+                    Verified Payee: {config.merchantName || shop.shopName}
                   </div>
                   <p className="text-[11px] text-slate-500 dark:text-slate-400">
                     Point your camera or UPI scanner at this QR code
@@ -617,7 +619,7 @@ export default function CheckoutPaymentPage() {
                     >
                       <span className="flex items-center gap-1.5">
                         <HelpCircle className="w-4 h-4 text-amber-600 shrink-0" />
-                        Getting "Bank Limit Exceeded" in Google Pay?
+                        Getting &quot;Bank Limit Exceeded&quot; in Google Pay?
                       </span>
                       <span>{showBankLimitHelp ? "▲" : "▼"}</span>
                     </button>
@@ -698,7 +700,7 @@ export default function CheckoutPaymentPage() {
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
                   {isCancelled
                     ? "If you already sent money via UPI before this order was cancelled, submit your details for manual administrative review."
-                    : "Manual verification is performed by Bishnu Studio against our bank statement before order confirmation."}
+                    : `Manual verification is performed by ${shop.shopName} against our bank statement before order confirmation.`}
                 </p>
               </div>
 
@@ -709,7 +711,7 @@ export default function CheckoutPaymentPage() {
                   Authentic Verification Policy
                 </div>
                 <p className="text-[11px] leading-relaxed">
-                  Your order is never marked as paid merely by clicking "Pay with UPI app" or opening a banking app. An administrator will verify the funds credit against our bank statement before moving your order into production.
+                  Your order is never marked as paid merely by clicking &quot;Pay with UPI app&quot; or opening a banking app. An administrator will verify the funds credit against our bank statement before moving your order into production.
                 </p>
               </div>
 
@@ -821,7 +823,7 @@ export default function CheckoutPaymentPage() {
                     </h3>
                     <p className="text-xs text-slate-500 dark:text-slate-400 max-w-sm mx-auto">
                       {isVerified
-                        ? "Your order has been verified and confirmed by Bishnu Studio. You can now monitor the production progress."
+                        ? `Your order has been verified and confirmed by ${shop.shopName}. You can now monitor your order progress.`
                         : "Your payment submission is recorded. Our team will verify it with our bank statements shortly."}
                     </p>
                   </div>

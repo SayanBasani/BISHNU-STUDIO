@@ -4,6 +4,7 @@ import React, { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
+import { notifyNotificationsUpdated } from "@/components/NotificationBell";
 import {
   Bell,
   Check,
@@ -131,6 +132,7 @@ export default function CustomerNotificationsPage() {
           prev.map((n) => (n.id === id ? { ...n, isRead: true } : n))
         );
         setUnreadCount((prev) => Math.max(prev - 1, 0));
+        notifyNotificationsUpdated("customer");
       }
     } catch {}
   };
@@ -145,6 +147,7 @@ export default function CustomerNotificationsPage() {
       if (res.ok) {
         setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
         setUnreadCount(0);
+        notifyNotificationsUpdated("customer");
       }
     } catch {}
   };
@@ -160,6 +163,7 @@ export default function CustomerNotificationsPage() {
           setUnreadCount((prev) => Math.max(prev - 1, 0));
         }
         setNotifications((prev) => prev.filter((n) => n.id !== id));
+        notifyNotificationsUpdated("customer");
       }
     } catch {}
   };

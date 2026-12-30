@@ -243,10 +243,10 @@ function AdminOrdersContent() {
           <div className="relative md:col-span-1">
             <input
               type="text"
-              placeholder="Search ref, customer, phone..."
+              placeholder="Search ref, customer..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full pl-9 pr-4 py-2 text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-purple-500 font-medium placeholder-slate-400"
+              className="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-purple-500 font-medium placeholder-slate-400"
             />
             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
           </div>
@@ -353,19 +353,19 @@ function AdminOrdersContent() {
           <div className="hidden lg:block bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs border-collapse">
-                <thead className="bg-slate-50 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider text-[11px]">
+                <thead className="bg-slate-50 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider text-[10px]">
                   <tr>
                     <th className="py-3 px-2 w-10 text-center">#</th>
-                    <th className="py-3 px-2.5 w-32 whitespace-nowrap">Order Ref</th>
-                    <th className="py-3 px-2.5 w-36 whitespace-nowrap">Date & Time</th>
-                    <th className="py-3 px-2.5 w-36">Customer</th>
-                    <th className="py-3 px-2.5 w-28">Fulfillment</th>
-                    <th className="py-3 px-2 w-12 text-center">Items</th>
-                    <th className="py-3 px-2.5 w-24 text-right font-mono whitespace-nowrap">Total</th>
-                    <th className="py-3 px-2.5 w-24 text-center whitespace-nowrap">Payment Method</th>
-                    <th className="py-3 px-2.5 w-28 text-center whitespace-nowrap">Payment Status</th>
-                    <th className="py-3 px-2.5 w-28 text-center whitespace-nowrap">Order Status</th>
-                    <th className="py-3 px-2 w-12 text-center whitespace-nowrap">Actions</th>
+                    <th className="py-2.5 px-1.5">Order Ref</th>
+                    <th className="py-2.5 px-1.5">Date & Time</th>
+                    <th className="py-2.5 px-1.5">Customer</th>
+                    <th className="py-2.5 px-1.5">Fulfillment</th>
+                    <th className="py-2.5 px-1 text-center">Items</th>
+                    <th className="py-2.5 px-1.5 text-right font-mono">Total</th>
+                    <th className="py-2.5 px-1.5 text-center">Payment Method</th>
+                    <th className="py-2.5 px-1.5 text-center">Payment Status</th>
+                    <th className="py-2.5 px-1.5 text-center">Order Status</th>
+                    <th className="py-2.5 px-1.5 text-center">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-slate-700 dark:text-slate-300">
@@ -373,6 +373,8 @@ function AdminOrdersContent() {
                     const isPickup = ord.deliveryType === "store_pickup";
                     const isAddressMissing = ord.isAddressMissing;
                     const rowNumber = (page - 1) * limit + idx + 1;
+                    const compactDateTime = formatCompactDateTime(ord.createdAt);
+                    const [compactDatePart, compactTimePart] = compactDateTime.split(", ");
 
                     return (
                       <tr
@@ -380,75 +382,77 @@ function AdminOrdersContent() {
                         className="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition group"
                       >
                         {/* 1. Sequential Row Number */}
-                        <td className="py-3 px-2 text-center text-slate-400 dark:text-slate-500 font-mono text-[11px] font-bold">
+                        <td className="py-2.5 px-1.5 text-center text-slate-400 dark:text-slate-500 font-mono text-[11px] font-bold">
                           {rowNumber}
                         </td>
 
                         {/* 2. Order Ref */}
-                        <td className="py-3 px-2.5 font-mono font-bold text-slate-900 dark:text-white whitespace-nowrap">
-                          <div className="flex items-center gap-1">
+                        <td className="py-2.5 px-1.5 font-mono font-bold text-slate-900 dark:text-white text-[11px]">
+                          <div className="flex items-center gap-0.5">
                             <span>{ord.orderReference}</span>
                             <button
                               onClick={() => copyToClipboard(ord.orderReference, ord.id)}
                               title="Copy Order Reference"
                               aria-label="Copy Order Reference"
-                              className="opacity-0 group-hover:opacity-100 p-1 text-slate-400 hover:text-purple-600 transition rounded"
+                              className="opacity-0 group-hover:opacity-100 p-0.5 text-slate-400 hover:text-purple-600 transition rounded shrink-0"
                             >
                               {copiedId === ord.id ? (
-                                <Check className="w-3.5 h-3.5 text-emerald-600" />
+                                <Check className="w-3 h-3 text-emerald-600" />
                               ) : (
-                                <Copy className="w-3.5 h-3.5" />
+                                <Copy className="w-3 h-3" />
                               )}
                             </button>
                           </div>
                         </td>
 
                         {/* 3. Date & Time */}
-                        <td className="py-3 px-2.5 text-slate-500 dark:text-slate-400 whitespace-nowrap text-[11px]">
-                          {formatCompactDateTime(ord.createdAt)}
+                        <td className="py-2.5 px-1.5 text-slate-500 dark:text-slate-400 text-[10px] leading-tight">
+                          <span className="block font-medium text-slate-700 dark:text-slate-300">
+                            {compactDatePart || compactDateTime}
+                          </span>
+                          {compactTimePart && (
+                            <span className="block text-slate-400">{compactTimePart}</span>
+                          )}
                         </td>
 
                         {/* 4. Customer */}
-                        <td className="py-3 px-2.5 max-w-[144px]">
+                        <td className="py-2.5 px-1.5 max-w-[112px]">
                           <div
-                            className="font-semibold text-slate-900 dark:text-white truncate text-xs"
+                            className="font-semibold text-slate-900 dark:text-white truncate text-[11px]"
                             title={ord.customer?.fullName || "Guest Customer"}
                           >
                             {ord.customer?.fullName || "Guest Customer"}
                           </div>
                           {ord.customer?.phone && (
-                            <div className="text-[10px] text-slate-500 dark:text-slate-400 font-mono flex items-center gap-1 mt-0.5 truncate">
+                            <div className="text-[10px] text-slate-500 dark:text-slate-400 font-mono flex items-center gap-0.5 mt-0.5 truncate">
                               <Phone className="w-2.5 h-2.5 text-slate-400 shrink-0" />
-                              +91 {ord.customer.phone}
+                              {ord.customer.phone}
                             </div>
                           )}
                         </td>
 
                         {/* 5. Fulfillment & Delivery Area / PIN */}
-                        <td className="py-3 px-2.5">
-                          <div className="flex items-center gap-1 font-medium whitespace-nowrap">
+                        <td className="py-2.5 px-1.5 max-w-[92px]">
+                          <div className="flex items-center gap-1 font-medium">
                             {isPickup ? (
-                              <span className="inline-flex items-center gap-1 text-blue-700 dark:text-blue-400 font-semibold text-[11px]">
-                                <ShoppingBag className="w-3 h-3" /> Pickup
+                              <span className="inline-flex items-center gap-0.5 text-blue-700 dark:text-blue-400 font-semibold text-[11px]">
+                                <ShoppingBag className="w-3 h-3 shrink-0" /> Pickup
                               </span>
                             ) : (
-                              <span className="inline-flex items-center gap-1 text-purple-700 dark:text-purple-400 font-semibold text-[11px]">
-                                <Truck className="w-3 h-3" /> Delivery
+                              <span className="inline-flex items-center gap-0.5 text-purple-700 dark:text-purple-400 font-semibold text-[11px]">
+                                <Truck className="w-3 h-3 shrink-0" /> Delivery
                               </span>
                             )}
                           </div>
                           {!isPickup && (
-                            <div className="mt-0.5 text-[10px] text-slate-500 dark:text-slate-400 whitespace-nowrap">
+                            <div className="mt-0.5 text-[10px] text-slate-500 dark:text-slate-400">
                               {isAddressMissing ? (
                                 <span className="inline-flex items-center gap-0.5 text-rose-600 dark:text-rose-400 font-bold">
-                                  <AlertTriangle className="w-2.5 h-2.5" /> Missing Addr
+                                  <AlertTriangle className="w-2.5 h-2.5 shrink-0" /> Missing
                                 </span>
                               ) : (
-                                <span className="truncate max-w-[110px] block" title={ord.deliverySummary?.cityTown || "City"}>
-                                  {ord.deliverySummary?.cityTown || "City"}
-                                  {ord.deliverySummary?.pinCode
-                                    ? ` - ${ord.deliverySummary.pinCode}`
-                                    : ""}
+                                <span className="truncate max-w-[88px] block" title={ord.deliverySummary?.cityTown || "City"}>
+                                  {ord.deliverySummary?.pinCode || ord.deliverySummary?.cityTown || "City"}
                                 </span>
                               )}
                             </div>
@@ -456,22 +460,22 @@ function AdminOrdersContent() {
                         </td>
 
                         {/* 6. Item Count */}
-                        <td className="py-3 px-2 text-center font-bold text-slate-900 dark:text-white whitespace-nowrap">
-                          <span className="inline-block px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[11px] font-mono">
+                        <td className="py-2.5 px-1 text-center font-bold text-slate-900 dark:text-white">
+                          <span className="inline-block px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[10px] font-mono">
                             {ord.itemCount || 1}
                           </span>
                         </td>
 
                         {/* 7. Total Amount */}
-                        <td className="py-3 px-2.5 font-bold text-slate-900 dark:text-white font-mono whitespace-nowrap text-right">
+                        <td className="py-2.5 px-1.5 font-bold text-slate-900 dark:text-white font-mono whitespace-nowrap text-right text-[11px]">
                           {formatINR(ord.totalAmount)}
                         </td>
 
                         {/* 8. Payment Method */}
-                        <td className="py-3 px-2.5 text-center whitespace-nowrap">
+                        <td className="py-2.5 px-1.5 text-center">
                           <span
                             title={formatPaymentMethod(ord.paymentMethod)}
-                            className={`inline-flex items-center gap-1 font-bold px-2 py-0.5 rounded-full text-[10px] border shadow-2xs ${getPaymentMethodBadgeClass(
+                            className={`inline-flex items-center gap-0.5 font-bold px-1.5 py-0.5 rounded-full text-[10px] border shadow-2xs ${getPaymentMethodBadgeClass(
                               ord.paymentMethod
                             )}`}
                           >
@@ -481,9 +485,9 @@ function AdminOrdersContent() {
                         </td>
 
                         {/* 9. Payment Status */}
-                        <td className="py-3 px-2.5 text-center whitespace-nowrap">
+                        <td className="py-2.5 px-1.5 text-center">
                           <span
-                            className={`inline-flex items-center justify-center font-bold capitalize px-2 py-0.5 rounded-full text-[10px] border ${getPaymentBadge(
+                            className={`inline-flex items-center justify-center font-bold capitalize px-1.5 py-0.5 rounded-full text-[10px] border ${getPaymentBadge(
                               ord.paymentStatus
                             )}`}
                           >
@@ -492,9 +496,9 @@ function AdminOrdersContent() {
                         </td>
 
                         {/* 10. Order Status */}
-                        <td className="py-3 px-2.5 text-center whitespace-nowrap">
+                        <td className="py-2.5 px-1.5 text-center">
                           <span
-                            className={`inline-flex items-center justify-center font-bold capitalize px-2 py-0.5 rounded-full text-[10px] border ${getStatusBadge(
+                            className={`inline-flex items-center justify-center font-bold capitalize px-1.5 py-0.5 rounded-full text-[10px] border ${getStatusBadge(
                               ord.orderStatus
                             )}`}
                           >
@@ -503,7 +507,7 @@ function AdminOrdersContent() {
                         </td>
 
                         {/* 11. Actions (Compact eye icon button with accessible tooltip) */}
-                        <td className="py-3 px-2 text-center whitespace-nowrap">
+                        <td className="py-2.5 px-1.5 text-center">
                           <Link
                             href={`/admin/orders/${ord.id}`}
                             className="inline-flex items-center justify-center p-1.5 rounded-lg bg-purple-50 text-purple-700 hover:bg-purple-600 hover:text-white dark:bg-purple-950/60 dark:text-purple-300 dark:hover:bg-purple-600 dark:hover:text-white transition shadow-2xs focus:outline-none focus:ring-2 focus:ring-purple-500"

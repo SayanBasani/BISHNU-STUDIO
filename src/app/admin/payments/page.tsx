@@ -239,9 +239,9 @@ export default function AdminPaymentsQueuePage() {
       </div>
 
       {/* Filter Tabs and Search Bar */}
-      <div className="flex flex-col md:flex-row gap-4 items-stretch md:items-center justify-between">
+      <div className="flex flex-col gap-3">
         {/* Status Pills */}
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 max-w-full">
+        <div className="flex flex-wrap items-center gap-1.5">
           {[
             { id: "all", label: "All Payments", count: counts.all },
             { id: "pending_verification", label: "Needs Verification", count: counts.pending_verification },
@@ -253,7 +253,7 @@ export default function AdminPaymentsQueuePage() {
             <button
               key={tab.id}
               onClick={() => setStatusFilter(tab.id)}
-              className={`px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition flex items-center gap-1.5 ${
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition flex items-center gap-1.5 ${
                 statusFilter === tab.id
                   ? "bg-purple-600 text-white shadow-sm"
                   : "bg-white dark:bg-slate-800 text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-slate-700 hover:bg-gray-50 dark:hover:bg-slate-700"
@@ -315,12 +315,12 @@ export default function AdminPaymentsQueuePage() {
             <table className="w-full text-left text-xs">
               <thead className="bg-gray-50 dark:bg-slate-800/60 text-gray-500 dark:text-gray-400 font-semibold border-b border-gray-100 dark:border-slate-800">
                 <tr>
-                  <th className="py-3 px-4">Order / Customer</th>
-                  <th className="py-3 px-4">Amount</th>
-                  <th className="py-3 px-4">Submitted UTR / Transaction ID</th>
-                  <th className="py-3 px-4">Screenshot Proof</th>
-                  <th className="py-3 px-4">Status & Audit</th>
-                  <th className="py-3 px-4 text-right">Actions</th>
+                  <th className="py-3 px-2.5">Order / Customer</th>
+                  <th className="py-3 px-2.5">Amount</th>
+                  <th className="py-3 px-2.5">Submitted UTR / Ref</th>
+                  <th className="py-3 px-2.5">Screenshot</th>
+                  <th className="py-3 px-2.5">Status &amp; Audit</th>
+                  <th className="py-3 px-2.5 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100 dark:divide-slate-800">
@@ -339,7 +339,7 @@ export default function AdminPaymentsQueuePage() {
                       }`}
                     >
                       {/* Order & Customer */}
-                      <td className="py-3.5 px-4 space-y-1">
+                      <td className="py-3 px-2.5 space-y-1">
                         <div className="flex items-center gap-1.5">
                           <Link
                             href={`/admin/orders/${p.orderId}`}
@@ -363,14 +363,14 @@ export default function AdminPaymentsQueuePage() {
                           <span className="font-semibold block text-gray-900 dark:text-white">
                             {p.customer.fullName}
                           </span>
-                          <span className="text-gray-500 dark:text-gray-400 block truncate max-w-[180px]">
+                          <span className="text-gray-500 dark:text-gray-400 block truncate max-w-[140px]">
                             {p.customer.phone || p.customer.email}
                           </span>
                         </div>
                       </td>
 
                       {/* Amount */}
-                      <td className="py-3.5 px-4">
+                      <td className="py-3 px-2.5 whitespace-nowrap">
                         <span className="font-mono font-extrabold text-sm text-gray-900 dark:text-white block">
                           {formatINR(p.amount)}
                         </span>
@@ -380,7 +380,7 @@ export default function AdminPaymentsQueuePage() {
                       </td>
 
                       {/* UTR */}
-                      <td className="py-3.5 px-4 space-y-1">
+                      <td className="py-3 px-2.5 space-y-1">
                         {p.transactionId ? (
                           <>
                             <div className="flex items-center gap-1.5">
@@ -414,7 +414,7 @@ export default function AdminPaymentsQueuePage() {
                       </td>
 
                       {/* Screenshot Thumbnail */}
-                      <td className="py-3.5 px-4">
+                      <td className="py-3 px-2.5">
                         {p.screenshotUrl ? (
                           <div className="flex items-center gap-2">
                             <button
@@ -447,7 +447,7 @@ export default function AdminPaymentsQueuePage() {
                       </td>
 
                       {/* Status & Time */}
-                      <td className="py-3.5 px-4 space-y-1">
+                      <td className="py-3 px-2.5 space-y-1">
                         <div>
                           <span
                             className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold ${
@@ -482,7 +482,7 @@ export default function AdminPaymentsQueuePage() {
                       </td>
 
                       {/* Actions */}
-                      <td className="py-3.5 px-4 text-right space-x-1.5 whitespace-nowrap">
+                      <td className="py-3 px-2.5 text-right space-x-1 whitespace-nowrap">
                         {p.hasSubmission && (isPending || isReviewRequired) ? (
                           <>
                             <button

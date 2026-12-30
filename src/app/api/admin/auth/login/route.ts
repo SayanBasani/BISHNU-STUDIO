@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { validateAdminCredentials, createSession, setSessionCookie } from "@/lib/auth";
-import { checkRateLimit } from "@/lib/rate-limit";
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import { logAuditEvent, logAuthEvent } from "@/lib/audit";
 import { z } from "zod";
+import { redactErrorForLog } from "@/lib/log-sanitizer";
 
 export const dynamic = "force-dynamic";
 
@@ -13,7 +14,7 @@ const adminLoginSchema = z.object({
 
 export async function POST(req: NextRequest) {
   try {
-    const ip = req.headers.get("x-forwarded-for") || "127.0.0.1";
+    const ip = getClientIp(req);
     const userAgent = req.headers.get("user-agent") || undefined;
 
     // Rate-limiting: max 5 attempts per 15 minutes per IP
@@ -38,7 +39,7 @@ export async function POST(req: NextRequest) {
     const validation = adminLoginSchema.safeParse(body);
     if (!validation.success) {
       return NextResponse.json(
-        { error: validation.error.errors[0].message },
+        { error: validation.error.issues[0].message },
         { status: 400 }
       );
     }
@@ -57,7 +58,7 @@ export async function POST(req: NextRequest) {
       });
 
       return NextResponse.json(
-        { error: authResult.error || "Invalid administrator credentials." },
+        { error: "Invalid administrator credentials." },
         { status: 401 }
       );
     }
@@ -69,7 +70,7 @@ export async function POST(req: NextRequest) {
       ipAddress: ip,
       userAgent,
     });
-    setSessionCookie(sessionToken, expiresAt);
+    await setSessionCookie(sessionToken, expiresAt);
 
     await logAuditEvent({
       userId: adminUser.id,
@@ -95,7 +96,7 @@ export async function POST(req: NextRequest) {
       user: adminUser,
     });
   } catch (error: any) {
-    console.error("Admin login error:", error);
+    console.error("Admin login error:", redactErrorForLog(error));
     return NextResponse.json(
       { error: "Authentication system error. Please try again." },
       { status: 500 }
