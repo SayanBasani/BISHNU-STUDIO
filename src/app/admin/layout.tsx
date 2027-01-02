@@ -182,7 +182,7 @@ export default function AdminLayout({
       {navSections.map((section, idx) => (
         <div key={idx}>
           {!isCollapsed ? (
-            <div className="px-3 text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-1.5 truncate">
+            <div className="px-3 text-[10px] font-bold tracking-normal text-slate-400 dark:text-slate-500 mb-1.5 truncate">
               {section.title}
             </div>
           ) : idx > 0 ? (
@@ -281,7 +281,7 @@ export default function AdminLayout({
       {/* Mobile Header Bar */}
       <div className="md:hidden flex items-center justify-between gap-2 px-3 sm:px-4 py-3 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 shrink-0 z-20">
         <div className="flex items-center gap-2.5 min-w-0 flex-1">
-          <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-purple-600 to-indigo-600 text-white flex items-center justify-center shadow shrink-0">
+          <div className="w-8 h-8 rounded-lg bg-slate-900 dark:bg-slate-800 text-white flex items-center justify-center shadow shrink-0">
             <ShieldCheck className="w-4 h-4" />
           </div>
           <div className="min-w-0">
@@ -339,7 +339,7 @@ export default function AdminLayout({
           {/* Mobile Drawer Header */}
           <div className="p-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2 shrink-0">
             <div className="flex items-center gap-2.5 min-w-0 flex-1">
-              <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-purple-600 to-indigo-600 text-white flex items-center justify-center shadow shrink-0">
+              <div className="w-8 h-8 rounded-lg bg-slate-900 dark:bg-slate-800 text-white flex items-center justify-center shadow shrink-0">
                 <ShieldCheck className="w-4 h-4" />
               </div>
               <div className="min-w-0 flex-1">
@@ -390,7 +390,7 @@ export default function AdminLayout({
         >
           <div className="flex items-center justify-between gap-2 w-full">
             <div className="flex items-center gap-2.5 min-w-0 flex-1">
-              <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-purple-600 to-indigo-600 text-white flex items-center justify-center shadow shrink-0">
+              <div className="w-9 h-9 rounded-xl bg-slate-900 dark:bg-slate-800 text-white flex items-center justify-center shadow shrink-0">
                 <ShieldCheck className="w-5 h-5" />
               </div>
               {!sidebarCollapsed && (

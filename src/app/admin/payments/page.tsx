@@ -196,11 +196,11 @@ export default function AdminPaymentsQueuePage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-gray-200 dark:border-slate-800 pb-5">
         <div>
           <div className="flex items-center gap-2">
-            <h1 className="text-2xl font-extrabold text-gray-900 dark:text-white tracking-tight">
+            <h1 className="text-2xl font-semibold text-gray-900 dark:text-white tracking-tight">
               UPI Payments & Order Reconciliation
             </h1>
             {counts.pending_verification > 0 && (
-              <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-500 text-white animate-pulse">
+              <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-500 text-white">
                 {counts.pending_verification} Needs Verification
               </span>
             )}
@@ -371,7 +371,7 @@ export default function AdminPaymentsQueuePage() {
 
                       {/* Amount */}
                       <td className="py-3 px-2.5 whitespace-nowrap">
-                        <span className="font-mono font-extrabold text-sm text-gray-900 dark:text-white block">
+                        <span className="font-mono font-semibold text-sm text-gray-900 dark:text-white block">
                           {formatINR(p.amount)}
                         </span>
                         <span className="text-[10px] text-gray-400 uppercase">
@@ -463,7 +463,7 @@ export default function AdminPaymentsQueuePage() {
                             }`}
                           >
                             {isVerified && <CheckCircle2 className="w-3 h-3" />}
-                            {isPending && <Clock className="w-3 h-3 animate-pulse" />}
+                            {isPending && <Clock className="w-3 h-3" />}
                             {isReviewRequired && <AlertTriangle className="w-3 h-3" />}
                             {isRejected && <XCircle className="w-3 h-3" />}
                             {p.statusLabel}
@@ -544,7 +544,7 @@ export default function AdminPaymentsQueuePage() {
                 onClick={() => setActiveScreenshotUrl(null)}
                 className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 p-1 rounded-lg"
               >
-                ✕ Close
+                Close
               </button>
             </div>
             <div className="max-h-[70vh] overflow-auto flex items-center justify-center bg-black/5 dark:bg-black/30 rounded-2xl p-2">

@@ -3,7 +3,7 @@
 
 import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import { useCart } from "@/context/CartContext";
 import { useTheme } from "@/context/ThemeContext";
@@ -26,6 +26,7 @@ import {
   Lock,
   ExternalLink,
   Bell,
+  Search,
 } from "lucide-react";
 import NotificationBell from "@/components/NotificationBell";
 import UserAvatar from "@/components/ui/UserAvatar";
@@ -33,6 +34,7 @@ import { useShopSettings } from "@/context/ShopSettingsContext";
 
 export default function Navbar() {
   const pathname = usePathname();
+  const router = useRouter();
   const { user, loading: authLoading, logout } = useAuth();
   const { cartCount } = useCart();
   const { theme, toggleTheme } = useTheme();
@@ -46,6 +48,9 @@ export default function Navbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [userDropdownOpen, setUserDropdownOpen] = useState(false);
   const [mobileAccountMenuOpen, setMobileAccountMenuOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const searchInputRef = useRef<HTMLInputElement>(null);
 
   const desktopDropdownRef = useRef<HTMLDivElement>(null);
   const mobileAccountRef = useRef<HTMLDivElement>(null);
@@ -55,7 +60,15 @@ export default function Navbar() {
     setMobileMenuOpen(false);
     setUserDropdownOpen(false);
     setMobileAccountMenuOpen(false);
+    setSearchOpen(false);
   }, [pathname]);
+
+  // Focus search input when opened
+  useEffect(() => {
+    if (searchOpen) {
+      searchInputRef.current?.focus();
+    }
+  }, [searchOpen]);
 
   // Handle Escape key to close menus
   useEffect(() => {
@@ -64,6 +77,7 @@ export default function Navbar() {
         setMobileMenuOpen(false);
         setUserDropdownOpen(false);
         setMobileAccountMenuOpen(false);
+        setSearchOpen(false);
       }
     };
     window.addEventListener("keydown", handleKeyDown);
@@ -131,7 +145,7 @@ export default function Navbar() {
               href="/"
               className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1 lg:flex-none lg:shrink-0 group focus:outline-none focus:ring-2 focus:ring-blue-500 rounded-xl p-1"
             >
-              <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-tr from-blue-700 to-indigo-600 flex items-center justify-center text-white shadow-md shadow-blue-500/20 group-hover:scale-105 transition-transform shrink-0">
+              <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-slate-900 dark:bg-slate-800 flex items-center justify-center text-white shadow-md shadow-blue-500/20 group-hover:scale-105 transition-transform shrink-0">
                 <Printer className="w-5 h-5 sm:w-6 sm:h-6" />
               </div>
               <div className="min-w-0 max-w-[165px] sm:max-w-[260px] lg:max-w-[220px] xl:max-w-none">
@@ -141,7 +155,7 @@ export default function Navbar() {
                 >
                   {shopBrand.shopName}
                 </span>
-                <span className="hidden sm:block text-[10px] uppercase font-semibold tracking-wider text-blue-600 dark:text-blue-400 -mt-0.5 truncate">
+                <span className="hidden sm:block text-[10px] font-semibold tracking-normal text-blue-600 dark:text-blue-400 -mt-0.5 truncate">
                   Print &amp; Stationery
                 </span>
               </div>
@@ -171,6 +185,17 @@ export default function Navbar() {
 
             {/* Right Action Controls */}
             <div className="flex items-center gap-1 sm:gap-2 shrink-0">
+              {/* Global Search Toggle */}
+              <button
+                type="button"
+                onClick={() => setSearchOpen((prev) => !prev)}
+                className="p-1.5 sm:p-2 rounded-xl text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800 transition"
+                aria-label="Search products"
+                title="Search products"
+              >
+                {searchOpen ? <X className="w-5 h-5" /> : <Search className="w-5 h-5" />}
+              </button>
+
               {/* Theme Toggle Button */}
               <button
                 type="button"
@@ -237,7 +262,11 @@ export default function Navbar() {
                         className="fixed inset-x-3 top-16 bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-gray-200 dark:border-slate-800 py-2 z-50 animate-in fade-in zoom-in-95"
                         onClick={() => setMobileAccountMenuOpen(false)}
                       >
-                        <div className="px-4 py-2.5 border-b border-gray-100 dark:border-slate-800 flex items-center gap-3">
+                        <Link
+                          href="/account/profile"
+                          onClick={() => setMobileAccountMenuOpen(false)}
+                          className="px-4 py-2.5 border-b border-gray-100 dark:border-slate-800 flex items-center gap-3 hover:bg-gray-50 dark:hover:bg-slate-800 transition"
+                        >
                           <UserAvatar src={user.avatarUrl} name={user.fullName} size="lg" />
                           <div className="truncate flex-1">
                             <p className="text-sm font-bold text-gray-900 dark:text-white truncate">
@@ -247,7 +276,7 @@ export default function Navbar() {
                               {user.email}
                             </p>
                           </div>
-                        </div>
+                        </Link>
 
                         <Link
                           href="/account/orders"
@@ -345,7 +374,11 @@ export default function Navbar() {
                       className="absolute right-0 mt-2 w-56 bg-white dark:bg-slate-900 rounded-2xl shadow-xl border border-gray-100 dark:border-slate-800 py-2 z-50 animate-in fade-in zoom-in-95"
                       onMouseLeave={() => setUserDropdownOpen(false)}
                     >
-                      <div className="px-4 py-2 border-b border-gray-100 dark:border-slate-800 flex items-center gap-2.5">
+                      <Link
+                        href="/account/profile"
+                        onClick={() => setUserDropdownOpen(false)}
+                        className="px-4 py-2 border-b border-gray-100 dark:border-slate-800 flex items-center gap-2.5 hover:bg-gray-50 dark:hover:bg-slate-800 transition"
+                      >
                         <UserAvatar src={user.avatarUrl} name={user.fullName} size="md" />
                         <div className="truncate">
                           <p className="text-xs font-bold text-gray-900 dark:text-white truncate">
@@ -355,7 +388,7 @@ export default function Navbar() {
                             {user.email}
                           </p>
                         </div>
-                      </div>
+                      </Link>
 
                       <Link
                         href="/account/orders"
@@ -450,6 +483,37 @@ export default function Navbar() {
               </button>
             </div>
           </div>
+
+          {searchOpen && (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                const q = searchQuery.trim();
+                setSearchOpen(false);
+                router.push(q ? `/shop?search=${encodeURIComponent(q)}` : "/shop");
+              }}
+              className="pb-3 pt-1 flex items-center gap-2"
+            >
+              <div className="relative flex-1">
+                <Search className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  ref={searchInputRef}
+                  type="search"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search products, stationery, USB drives, paper..."
+                  aria-label="Search products"
+                  className="w-full pl-9 pr-3 py-2 text-sm rounded-xl border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                />
+              </div>
+              <button
+                type="submit"
+                className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold whitespace-nowrap shrink-0 transition"
+              >
+                Search
+              </button>
+            </form>
+          )}
         </div>
       </header>
 
@@ -473,7 +537,7 @@ export default function Navbar() {
                     <Printer className="w-4 h-4" />
                   </div>
                   <div className="min-w-0">
-                    <span className="font-extrabold text-sm text-gray-900 dark:text-white block truncate" title={shopBrand.shopName}>
+                    <span className="font-semibold text-sm text-gray-900 dark:text-white block truncate" title={shopBrand.shopName}>
                       {shopBrand.shopName}
                     </span>
                     <span className="text-[10px] text-gray-400 block -mt-0.5 truncate">
@@ -542,7 +606,7 @@ export default function Navbar() {
               <div className="p-3 space-y-4">
                 {/* Services Section */}
                 <div>
-                  <span className="px-3 text-[10px] font-bold uppercase tracking-wider text-gray-400 dark:text-gray-500 block mb-1">
+                  <span className="px-3 text-[10px] font-bold tracking-normal text-gray-400 dark:text-gray-500 block mb-1">
                     Store &amp; Printing Services
                   </span>
                   <div className="space-y-0.5">
@@ -574,7 +638,7 @@ export default function Navbar() {
                 {/* Account & Orders Section (when authenticated) */}
                 {!authLoading && user && (
                   <div>
-                    <span className="px-3 text-[10px] font-bold uppercase tracking-wider text-gray-400 dark:text-gray-500 block mb-1">
+                    <span className="px-3 text-[10px] font-bold tracking-normal text-gray-400 dark:text-gray-500 block mb-1">
                       Account &amp; Orders
                     </span>
                     <div className="space-y-0.5">

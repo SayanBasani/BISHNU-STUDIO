@@ -164,7 +164,7 @@ export default function AdminPaymentSettingsPage() {
             <ArrowLeft className="w-3.5 h-3.5" /> Back to Store Settings
           </Link>
         </div>
-        <h1 className="text-2xl font-extrabold text-gray-900 dark:text-white tracking-tight flex items-center gap-2">
+        <h1 className="text-2xl font-semibold text-gray-900 dark:text-white tracking-tight flex items-center gap-2">
           <QrCode className="w-6 h-6 text-purple-600" />
           UPI Payment Gateway Configuration
         </h1>
@@ -318,7 +318,7 @@ export default function AdminPaymentSettingsPage() {
                   </label>
                   {uploadedQrImageUrl && (
                     <span className="text-xs text-emerald-600 font-medium">
-                      ✓ Image uploaded
+                      Image uploaded
                     </span>
                   )}
                 </div>
@@ -348,7 +348,7 @@ export default function AdminPaymentSettingsPage() {
             </h2>
 
             <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 flex flex-col items-center justify-center text-center space-y-3">
-              <div className="text-[11px] font-bold text-gray-500 uppercase tracking-wider">
+              <div className="text-[11px] font-bold text-gray-500 tracking-normal">
                 {merchantName || "Bishnu Studio"}
               </div>
 

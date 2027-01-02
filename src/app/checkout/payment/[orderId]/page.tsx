@@ -318,7 +318,7 @@ export default function CheckoutPaymentPage() {
                 <CheckCircle2 className="w-7 h-7" />
               </div>
               <div>
-                <span className="text-xs font-bold uppercase tracking-wider text-emerald-800 dark:text-emerald-300">
+                <span className="text-xs font-bold tracking-normal text-emerald-800 dark:text-emerald-300">
                   Payment Verified
                 </span>
                 <h2 className="text-lg font-bold text-emerald-950 dark:text-emerald-100">
@@ -350,7 +350,7 @@ export default function CheckoutPaymentPage() {
                 <AlertTriangle className="w-7 h-7" />
               </div>
               <div className="space-y-1">
-                <span className="text-xs font-bold uppercase tracking-wider text-amber-800 dark:text-amber-300">
+                <span className="text-xs font-bold tracking-normal text-amber-800 dark:text-amber-300">
                   Payment Under Investigation
                 </span>
                 <h2 className="text-lg font-bold text-amber-950 dark:text-amber-100">
@@ -384,7 +384,7 @@ export default function CheckoutPaymentPage() {
                 <Clock className="w-7 h-7 animate-pulse" />
               </div>
               <div className="space-y-1">
-                <span className="text-xs font-bold uppercase tracking-wider text-amber-800 dark:text-amber-300">
+                <span className="text-xs font-bold tracking-normal text-amber-800 dark:text-amber-300">
                   Pending Verification
                 </span>
                 <h2 className="text-lg font-bold text-amber-950 dark:text-amber-100">
@@ -440,7 +440,7 @@ export default function CheckoutPaymentPage() {
                 <AlertCircle className="w-7 h-7" />
               </div>
               <div className="space-y-1">
-                <span className="text-xs font-bold uppercase tracking-wider text-rose-800 dark:text-rose-300">
+                <span className="text-xs font-bold tracking-normal text-rose-800 dark:text-rose-300">
                   Payment Verification Rejected
                 </span>
                 <h2 className="text-lg font-bold text-rose-950 dark:text-rose-100">
@@ -496,10 +496,10 @@ export default function CheckoutPaymentPage() {
           <div className="lg:col-span-6 space-y-6">
             <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-6 sm:p-8 shadow-sm space-y-6">
               <div className="border-b border-slate-100 dark:border-slate-800 pb-4">
-                <span className="text-xs font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400">
+                <span className="text-xs font-bold tracking-normal text-blue-600 dark:text-blue-400">
                   Official Shop Payment Gateway
                 </span>
-                <h2 className="text-xl font-extrabold text-slate-900 dark:text-white mt-1">
+                <h2 className="text-xl font-semibold text-slate-900 dark:text-white mt-1">
                   Pay with Any UPI App
                 </h2>
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
@@ -510,7 +510,7 @@ export default function CheckoutPaymentPage() {
               {/* Order Reference & Amount Card */}
               <div className="p-4 rounded-2xl bg-blue-50/70 dark:bg-blue-950/40 border border-blue-100 dark:border-blue-900/60 flex items-center justify-between">
                 <div>
-                  <span className="text-[11px] uppercase tracking-wider font-semibold text-blue-800 dark:text-blue-300 block">
+                  <span className="text-[11px] tracking-normal font-semibold text-blue-800 dark:text-blue-300 block">
                     Order Reference
                   </span>
                   <span className="font-mono font-bold text-base text-slate-900 dark:text-white">
@@ -518,11 +518,11 @@ export default function CheckoutPaymentPage() {
                   </span>
                 </div>
                 <div className="text-right">
-                  <span className="text-[11px] uppercase tracking-wider font-semibold text-blue-800 dark:text-blue-300 block">
+                  <span className="text-[11px] tracking-normal font-semibold text-blue-800 dark:text-blue-300 block">
                     Exact Payable Amount
                   </span>
                   <div className="flex items-center gap-1.5 justify-end">
-                    <span className="font-mono font-extrabold text-2xl text-blue-600 dark:text-blue-400">
+                    <span className="font-mono font-semibold text-2xl text-blue-600 dark:text-blue-400">
                       {formatINR(order.totalAmount)}
                     </span>
                     <button
@@ -639,7 +639,7 @@ export default function CheckoutPaymentPage() {
 
               {/* Step by Step Instructions */}
               <div className="space-y-3 border-t border-slate-100 dark:border-slate-800 pt-5">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-800 dark:text-slate-200">
+                <h3 className="text-xs font-bold tracking-normal text-slate-800 dark:text-slate-200">
                   How to complete payment:
                 </h3>
                 <ol className="space-y-2.5 text-xs text-slate-600 dark:text-slate-400">
@@ -691,10 +691,10 @@ export default function CheckoutPaymentPage() {
           <div className="lg:col-span-6 space-y-6">
             <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-6 sm:p-8 shadow-sm space-y-6">
               <div className="border-b border-slate-100 dark:border-slate-800 pb-4">
-                <span className="text-xs font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400">
+                <span className="text-xs font-bold tracking-normal text-blue-600 dark:text-blue-400">
                   Verification Step
                 </span>
-                <h2 className="text-xl font-extrabold text-slate-900 dark:text-white mt-1">
+                <h2 className="text-xl font-semibold text-slate-900 dark:text-white mt-1">
                   {isCancelled ? "Report Completed Transfer" : "Submit Payment Evidence"}
                 </h2>
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
@@ -839,7 +839,7 @@ export default function CheckoutPaymentPage() {
               {/* Submissions History (if multiple attempts) */}
               {submissionsHistory.length > 0 && (
                 <div className="space-y-3 border-t border-slate-100 dark:border-slate-800 pt-5">
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-800 dark:text-slate-200">
+                  <h3 className="text-xs font-bold tracking-normal text-slate-800 dark:text-slate-200">
                     Submission History ({submissionsHistory.length})
                   </h3>
                   <div className="space-y-2">

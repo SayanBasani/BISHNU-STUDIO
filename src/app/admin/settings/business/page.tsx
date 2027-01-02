@@ -156,7 +156,7 @@ export default function AdminBusinessSettingsPage() {
             <ArrowLeft className="w-3.5 h-3.5" /> Back to Store Settings
           </Link>
         </div>
-        <h1 className="text-2xl font-extrabold text-gray-900 dark:text-white tracking-tight flex items-center gap-2">
+        <h1 className="text-2xl font-semibold text-gray-900 dark:text-white tracking-tight flex items-center gap-2">
           <Store className="w-6 h-6 text-purple-600" />
           Shop Profile, Brand Identity &amp; Availability
         </h1>
@@ -202,7 +202,7 @@ export default function AdminBusinessSettingsPage() {
               >
                 <span
                   className={`w-2 h-2 rounded-full ${
-                    isOpen ? "bg-emerald-500 animate-pulse" : "bg-rose-500"
+                    isOpen ? "bg-emerald-500" : "bg-rose-500"
                   }`}
                 />
                 {isOpen ? "Store is OPEN" : "Store is CLOSED"}

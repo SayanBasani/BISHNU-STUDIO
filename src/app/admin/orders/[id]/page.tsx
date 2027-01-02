@@ -388,7 +388,7 @@ export default function AdminOrderDetailPage() {
             <ArrowLeft className="w-3.5 h-3.5" /> Back to Orders
           </Link>
           <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-2xl font-black text-slate-900 dark:text-white font-mono tracking-tight">
+            <h1 className="text-2xl font-semibold text-slate-900 dark:text-white font-mono tracking-tight">
               {order.orderReference}
             </h1>
             <span
@@ -464,7 +464,7 @@ export default function AdminOrderDetailPage() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Customer Information Card */}
         <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
-          <h3 className="text-xs font-extrabold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
+          <h3 className="text-xs font-semibold text-slate-400 tracking-normal flex items-center gap-1.5">
             <User className="w-4 h-4 text-purple-600" /> Customer Identity
           </h3>
           <div className="space-y-2.5 text-xs">
@@ -554,7 +554,7 @@ export default function AdminOrderDetailPage() {
 
         {/* Fulfillment & Logistics Card */}
         <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
-          <h3 className="text-xs font-extrabold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
+          <h3 className="text-xs font-semibold text-slate-400 tracking-normal flex items-center gap-1.5">
             {isPickup ? (
               <ShoppingBag className="w-4 h-4 text-blue-600" />
             ) : (
@@ -606,7 +606,7 @@ export default function AdminOrderDetailPage() {
 
         {/* Financial Overview Card */}
         <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
-          <h3 className="text-xs font-extrabold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
+          <h3 className="text-xs font-semibold text-slate-400 tracking-normal flex items-center gap-1.5">
             <CreditCard className="w-4 h-4 text-emerald-600" /> Financial Summary
           </h3>
           <div className="space-y-2 text-xs">
@@ -630,7 +630,7 @@ export default function AdminOrderDetailPage() {
             )}
             <div className="pt-2 border-t border-slate-200 dark:border-slate-800 flex justify-between items-baseline">
               <span className="font-bold text-slate-900 dark:text-white">Grand Total</span>
-              <span className="font-black text-lg text-slate-900 dark:text-white font-mono">
+              <span className="font-semibold text-lg text-slate-900 dark:text-white font-mono">
                 {formatINR(order.totalAmount)}
               </span>
             </div>
@@ -795,7 +795,7 @@ export default function AdminOrderDetailPage() {
                         {isCatalogLinked ? (
                           <Link
                             href={`/admin/products?edit=${item.productId}`}
-                            className="font-extrabold text-slate-900 dark:text-white text-sm hover:text-purple-600 dark:hover:text-purple-400 transition inline-flex items-center gap-1 group"
+                            className="font-semibold text-slate-900 dark:text-white text-sm hover:text-purple-600 dark:hover:text-purple-400 transition inline-flex items-center gap-1 group"
                             title="Edit product in catalog"
                           >
                             <span className="group-hover:underline">
@@ -804,7 +804,7 @@ export default function AdminOrderDetailPage() {
                             <ExternalLink className="w-3.5 h-3.5 text-purple-500 opacity-70 group-hover:opacity-100 transition shrink-0" />
                           </Link>
                         ) : (
-                          <span className="font-extrabold text-slate-900 dark:text-white text-sm">
+                          <span className="font-semibold text-slate-900 dark:text-white text-sm">
                             {idx + 1}. {itemTitle}
                           </span>
                         )}
@@ -854,7 +854,7 @@ export default function AdminOrderDetailPage() {
                     <span>
                       {formatINR(item.unitPriceSnapshot)} × {item.quantity} ={" "}
                     </span>
-                    <span className="text-sm font-black text-purple-600 dark:text-purple-400">
+                    <span className="text-sm font-semibold text-purple-600 dark:text-purple-400">
                       {formatINR(item.totalPriceSnapshot)}
                     </span>
                   </div>
@@ -893,7 +893,7 @@ export default function AdminOrderDetailPage() {
                           key={key}
                           className="p-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800"
                         >
-                          <span className="text-[10px] text-slate-400 uppercase tracking-wider block font-semibold">
+                          <span className="text-[10px] text-slate-400 tracking-normal block font-semibold">
                             {formatSpecKeyLabel(key)}
                           </span>
                           <span className="font-bold text-slate-800 dark:text-slate-200">
@@ -1039,7 +1039,7 @@ export default function AdminOrderDetailPage() {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
           <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
             <span className="text-slate-400 block text-[11px]">Total Due</span>
-            <span className="text-base font-black text-slate-900 dark:text-white font-mono">
+            <span className="text-base font-semibold text-slate-900 dark:text-white font-mono">
               {formatINR(order.totalAmount)}
             </span>
           </div>
@@ -1048,7 +1048,7 @@ export default function AdminOrderDetailPage() {
             <span className="text-emerald-700 dark:text-emerald-400 block text-[11px]">
               Amount Verified
             </span>
-            <span className="text-base font-black text-emerald-800 dark:text-emerald-200 font-mono">
+            <span className="text-base font-semibold text-emerald-800 dark:text-emerald-200 font-mono">
               {formatINR(order.amountPaid || 0)}
             </span>
           </div>
@@ -1057,7 +1057,7 @@ export default function AdminOrderDetailPage() {
             <span className="text-rose-700 dark:text-rose-400 block text-[11px]">
               Outstanding Balance
             </span>
-            <span className="text-base font-black text-rose-800 dark:text-rose-200 font-mono">
+            <span className="text-base font-semibold text-rose-800 dark:text-rose-200 font-mono">
               {formatINR(order.amountRemaining || 0)}
             </span>
           </div>
@@ -1598,14 +1598,14 @@ export default function AdminOrderDetailPage() {
               <div className="space-y-3 text-xs">
                 <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-1">
                   <div>
-                    <span className="text-slate-400 block text-[10px] uppercase font-bold tracking-wider">Product</span>
+                    <span className="text-slate-400 block text-[10px] font-bold tracking-normal">Product</span>
                     <span className="font-bold text-slate-900 dark:text-white text-sm">
                       {inventoryModalData.productName}
                     </span>
                   </div>
                   {inventoryModalData.sku && (
                     <div>
-                      <span className="text-slate-400 block text-[10px] uppercase font-bold tracking-wider">SKU</span>
+                      <span className="text-slate-400 block text-[10px] font-bold tracking-normal">SKU</span>
                       <span className="font-mono text-slate-700 dark:text-slate-300">
                         {inventoryModalData.sku}
                       </span>
@@ -1616,19 +1616,19 @@ export default function AdminOrderDetailPage() {
                 <div className="grid grid-cols-3 gap-2 text-center">
                   <div className="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800">
                     <span className="text-[10px] text-slate-400 font-semibold uppercase block">Current Stock</span>
-                    <span className="text-base font-black text-slate-800 dark:text-slate-200 font-mono">
+                    <span className="text-base font-semibold text-slate-800 dark:text-slate-200 font-mono">
                       {inventoryModalData.currentStock}
                     </span>
                   </div>
                   <div className="p-2.5 rounded-xl bg-purple-50 dark:bg-purple-950/50 border border-purple-200 dark:border-purple-800">
                     <span className="text-[10px] text-purple-600 dark:text-purple-400 font-semibold uppercase block">Ordered Qty</span>
-                    <span className="text-base font-black text-purple-700 dark:text-purple-300 font-mono">
+                    <span className="text-base font-semibold text-purple-700 dark:text-purple-300 font-mono">
                       -{inventoryModalData.orderedQuantity}
                     </span>
                   </div>
                   <div className="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800">
                     <span className="text-[10px] text-slate-400 font-semibold uppercase block">After Deduction</span>
-                    <span className="text-base font-black text-slate-800 dark:text-slate-200 font-mono">
+                    <span className="text-base font-semibold text-slate-800 dark:text-slate-200 font-mono">
                       {inventoryModalData.expectedStockAfterDeduction}
                     </span>
                   </div>

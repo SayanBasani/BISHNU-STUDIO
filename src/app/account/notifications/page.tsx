@@ -206,7 +206,7 @@ export default function CustomerNotificationsPage() {
                 <Bell className="w-6 h-6" />
               </div>
               <div>
-                <h1 className="text-xl sm:text-2xl font-black text-gray-900 dark:text-white tracking-tight">
+                <h1 className="text-xl sm:text-2xl font-semibold text-gray-900 dark:text-white tracking-tight">
                   Notification Center
                 </h1>
                 <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400">
@@ -331,13 +331,13 @@ export default function CustomerNotificationsPage() {
                       </span>
 
                       {!item.isRead && (
-                        <span className="px-2 py-0.5 text-[10px] font-extrabold rounded-full bg-purple-100 text-purple-700 dark:bg-purple-950 dark:text-purple-300">
+                        <span className="px-2 py-0.5 text-[10px] font-semibold rounded-full bg-purple-100 text-purple-700 dark:bg-purple-950 dark:text-purple-300">
                           New
                         </span>
                       )}
 
                       {item.priority === "urgent" && (
-                        <span className="px-2 py-0.5 text-[10px] font-black uppercase tracking-wider rounded-full bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300">
+                        <span className="px-2 py-0.5 text-[10px] font-semibold tracking-normal rounded-full bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300">
                           Urgent
                         </span>
                       )}

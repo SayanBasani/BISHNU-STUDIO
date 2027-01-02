@@ -172,7 +172,7 @@ export default function DocumentPrintingPage() {
           <FileText className="w-4 h-4" />
           High-Speed Laser &amp; Inkjet Printing
         </div>
-        <h1 className="text-3xl sm:text-4xl font-extrabold text-gray-900 dark:text-white tracking-tight">
+        <h1 className="text-3xl sm:text-4xl font-semibold text-gray-900 dark:text-white tracking-tight">
           Document Printing &amp; Lamination
         </h1>
         <p className="text-gray-600 dark:text-gray-300 text-sm max-w-2xl leading-relaxed">
@@ -470,7 +470,7 @@ export default function DocumentPrintingPage() {
               <span className="font-bold text-gray-900 dark:text-white text-base">Estimated Price:</span>
               <div className="text-right">
                 <span
-                  className={`text-2xl font-extrabold text-emerald-600 dark:text-emerald-400 transition-opacity ${
+                  className={`text-2xl font-semibold text-emerald-600 dark:text-emerald-400 transition-opacity ${
                     calculating ? "opacity-60" : "opacity-100"
                   }`}
                 >

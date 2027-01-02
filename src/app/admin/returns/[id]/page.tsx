@@ -547,11 +547,11 @@ export default function AdminReturnDetailPage() {
             <ArrowLeft className="w-3.5 h-3.5" /> Back to Returns Queue
           </Link>
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-2xl font-black text-slate-900 dark:text-white font-mono">
+            <h1 className="text-2xl font-semibold text-slate-900 dark:text-white font-mono">
               {returnRecord.returnReference}
             </h1>
             <span
-              className={`px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider ${
+              className={`px-3 py-1 rounded-full text-xs font-bold tracking-normal ${
                 returnRecord.status === "return_completed" || returnRecord.status === "completed"
                   ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-200"
                   : returnRecord.status === "rejected" || returnRecord.status === "cancelled"
@@ -562,7 +562,7 @@ export default function AdminReturnDetailPage() {
               Physical: {PHYSICAL_STATUS_LABELS[returnRecord.status] || returnRecord.status?.replace(/_/g, " ")}
             </span>
             <span
-              className={`px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider ${
+              className={`px-3 py-1 rounded-full text-xs font-bold tracking-normal ${
                 returnRecord.refundStatus === "paid"
                   ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-200"
                   : returnRecord.refundStatus === "payout_failed"
@@ -577,7 +577,7 @@ export default function AdminReturnDetailPage() {
               Refund: {REFUND_STATUS_LABELS[returnRecord.refundStatus || "pending_review"] || (returnRecord.refundStatus || "pending_review").replace(/_/g, " ")}
             </span>
             <span
-              className={`px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider ${
+              className={`px-3 py-1 rounded-full text-xs font-bold tracking-normal ${
                 returnRecord.caseEvaluation?.isCaseClosed
                   ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-200"
                   : "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300 border border-amber-200"
@@ -586,7 +586,7 @@ export default function AdminReturnDetailPage() {
               Case: {returnRecord.caseEvaluation?.caseStatusLabel || "Open / In Progress"}
             </span>
             <span
-              className={`px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider ${
+              className={`px-3 py-1 rounded-full text-xs font-bold tracking-normal ${
                 returnRecord.isArchived
                   ? "bg-slate-700 text-slate-200 border border-slate-600"
                   : "bg-purple-950 text-purple-300 border border-purple-800"
@@ -619,7 +619,7 @@ export default function AdminReturnDetailPage() {
         <div className="flex items-center gap-2.5">
           <ShieldCheck className="w-5 h-5 text-purple-400" />
           <div>
-            <h4 className="text-xs font-bold uppercase tracking-wider text-purple-300">
+            <h4 className="text-xs font-bold tracking-normal text-purple-300">
               Administrative Settlement Actions
             </h4>
             <p className="text-[11px] text-slate-400">
@@ -841,7 +841,7 @@ export default function AdminReturnDetailPage() {
 
             <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex justify-between font-bold text-sm">
               <span>Total Eligible Refund:</span>
-              <span className="text-purple-600 dark:text-purple-400 font-extrabold text-base">
+              <span className="text-purple-600 dark:text-purple-400 font-semibold text-base">
                 {formatINR(returnRecord.refundAmount || 0)}
               </span>
             </div>
@@ -856,7 +856,7 @@ export default function AdminReturnDetailPage() {
             <div className="space-y-2">
               <div className="flex items-center gap-2">
                 <span className="text-slate-400">Reason Category:</span>
-                <span className="font-bold text-purple-700 dark:text-purple-300 uppercase tracking-wider text-[11px] px-2 py-0.5 rounded bg-purple-50 dark:bg-purple-950">
+                <span className="font-bold text-purple-700 dark:text-purple-300 tracking-normal text-[11px] px-2 py-0.5 rounded bg-purple-50 dark:bg-purple-950">
                   {returnRecord.reason?.replace(/_/g, " ")}
                 </span>
               </div>

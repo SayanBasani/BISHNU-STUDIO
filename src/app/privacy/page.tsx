@@ -25,7 +25,7 @@ export default async function PrivacyPolicyPage() {
           <ShieldCheck className="w-4 h-4 text-blue-600 dark:text-blue-400" />
           Data Security &amp; Retention Policy
         </div>
-        <h1 className="text-3xl font-extrabold text-gray-900 dark:text-white tracking-tight">
+        <h1 className="text-3xl font-semibold text-gray-900 dark:text-white tracking-tight">
           Privacy Policy &amp; Identity Document Safeguards
         </h1>
         <p className="text-gray-500 dark:text-gray-400 text-sm">

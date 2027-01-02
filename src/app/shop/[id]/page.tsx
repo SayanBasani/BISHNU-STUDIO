@@ -380,7 +380,7 @@ export default function ProductDetailPage() {
                 SKU: {product.sku}
               </span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+            <h1 className="text-2xl sm:text-3xl font-semibold text-slate-900 dark:text-white tracking-tight">
               {product.name}
             </h1>
 
@@ -415,7 +415,7 @@ export default function ProductDetailPage() {
 
           {/* Pricing Display */}
           <div className="p-4 bg-slate-50 dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 flex items-baseline gap-3">
-            <span className="text-3xl font-extrabold text-slate-900 dark:text-white price-tabular">
+            <span className="text-3xl font-semibold text-slate-900 dark:text-white price-tabular">
               {formatINR(effectivePrice)}
             </span>
             {product.discountedPrice && (
@@ -656,7 +656,7 @@ export default function ProductDetailPage() {
           {/* Summary Breakdown Box */}
           <div className="lg:col-span-4 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 space-y-5 shadow-sm">
             <div className="text-center space-y-2">
-              <div className="text-5xl font-extrabold text-slate-900 dark:text-white font-mono">
+              <div className="text-5xl font-semibold text-slate-900 dark:text-white font-mono">
                 {avgRating > 0 ? avgRating.toFixed(1) : "0.0"}
               </div>
               <div className="flex items-center justify-center text-amber-400 gap-1">

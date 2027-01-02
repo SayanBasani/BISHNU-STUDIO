@@ -145,7 +145,7 @@ export default function AdminSettingsPage() {
     <div className="space-y-6">
       {/* Title */}
       <div className="border-b border-slate-200 dark:border-slate-800 pb-4">
-        <h1 className="text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight flex items-center gap-2">
+        <h1 className="text-2xl font-semibold text-slate-900 dark:text-white tracking-tight flex items-center gap-2">
           <Settings className="w-6 h-6 text-purple-600 dark:text-purple-400" />
           Store Settings &amp; System Configuration
         </h1>
@@ -300,7 +300,7 @@ export default function AdminSettingsPage() {
                 <span className="text-[10px] text-slate-400 dark:text-slate-500 uppercase font-bold block">
                   Official Store Name
                 </span>
-                <span className="text-sm font-extrabold text-slate-900 dark:text-white">
+                <span className="text-sm font-semibold text-slate-900 dark:text-white">
                   {shopName}
                 </span>
               </div>
@@ -514,7 +514,7 @@ export default function AdminSettingsPage() {
                 <h2 className="text-base font-bold text-slate-900 dark:text-white">
                   Danger Zone: Development Data Cleanup
                 </h2>
-                <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-rose-100 dark:bg-rose-900 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800">
+                <span className="text-[10px] font-semibold uppercase px-2 py-0.5 rounded-full bg-rose-100 dark:bg-rose-900 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800">
                   Development Only
                 </span>
               </div>
@@ -549,7 +549,7 @@ export default function AdminSettingsPage() {
                   <AlertTriangle className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="font-extrabold text-slate-900 dark:text-white text-base">
+                  <h3 className="font-semibold text-slate-900 dark:text-white text-base">
                     Wipe Development Database & Files
                   </h3>
                   <span className="text-xs text-slate-400">
@@ -577,7 +577,7 @@ export default function AdminSettingsPage() {
             {cleanupResult ? (
               <div className="space-y-4 py-2">
                 <div className="p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200 text-xs space-y-2">
-                  <div className="flex items-center gap-2 font-extrabold text-sm text-emerald-900 dark:text-emerald-100">
+                  <div className="flex items-center gap-2 font-semibold text-sm text-emerald-900 dark:text-emerald-100">
                     <CheckCircle2 className="w-5 h-5 text-emerald-600" />
                     Wipe Completed Successfully
                   </div>
@@ -594,7 +594,7 @@ export default function AdminSettingsPage() {
                         <span className="text-[10px] uppercase font-bold text-slate-400 block">
                           {key.replace(/([A-Z])/g, " $1")}
                         </span>
-                        <span className="text-sm font-black font-mono text-slate-900 dark:text-white">
+                        <span className="text-sm font-semibold font-mono text-slate-900 dark:text-white">
                           {String(val)}
                         </span>
                       </div>
@@ -631,49 +631,49 @@ export default function AdminSettingsPage() {
                       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
                         <div className="p-2.5 rounded-xl bg-rose-50/60 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900 text-center">
                           <span className="text-[10px] uppercase font-bold text-rose-500 block">Customers</span>
-                          <span className="text-base font-black font-mono text-rose-700 dark:text-rose-300">
+                          <span className="text-base font-semibold font-mono text-rose-700 dark:text-rose-300">
                             {cleanupPreview.counts?.customers ?? 0}
                           </span>
                         </div>
                         <div className="p-2.5 rounded-xl bg-rose-50/60 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900 text-center">
                           <span className="text-[10px] uppercase font-bold text-rose-500 block">Orders</span>
-                          <span className="text-base font-black font-mono text-rose-700 dark:text-rose-300">
+                          <span className="text-base font-semibold font-mono text-rose-700 dark:text-rose-300">
                             {cleanupPreview.counts?.orders ?? 0}
                           </span>
                         </div>
                         <div className="p-2.5 rounded-xl bg-rose-50/60 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900 text-center">
                           <span className="text-[10px] uppercase font-bold text-rose-500 block">Order Items</span>
-                          <span className="text-base font-black font-mono text-rose-700 dark:text-rose-300">
+                          <span className="text-base font-semibold font-mono text-rose-700 dark:text-rose-300">
                             {cleanupPreview.counts?.orderItems ?? 0}
                           </span>
                         </div>
                         <div className="p-2.5 rounded-xl bg-rose-50/60 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900 text-center">
                           <span className="text-[10px] uppercase font-bold text-rose-500 block">Uploaded Files</span>
-                          <span className="text-base font-black font-mono text-rose-700 dark:text-rose-300">
+                          <span className="text-base font-semibold font-mono text-rose-700 dark:text-rose-300">
                             {cleanupPreview.counts?.uploadedFiles ?? 0}
                           </span>
                         </div>
                         <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-center">
                           <span className="text-[10px] uppercase font-bold text-slate-400 block">Payment Claims</span>
-                          <span className="text-base font-black font-mono text-slate-800 dark:text-slate-200">
+                          <span className="text-base font-semibold font-mono text-slate-800 dark:text-slate-200">
                             {cleanupPreview.counts?.paymentSubmissions ?? 0}
                           </span>
                         </div>
                         <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-center">
                           <span className="text-[10px] uppercase font-bold text-slate-400 block">Payments</span>
-                          <span className="text-base font-black font-mono text-slate-800 dark:text-slate-200">
+                          <span className="text-base font-semibold font-mono text-slate-800 dark:text-slate-200">
                             {cleanupPreview.counts?.payments ?? 0}
                           </span>
                         </div>
                         <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-center">
                           <span className="text-[10px] uppercase font-bold text-slate-400 block">Reviews</span>
-                          <span className="text-base font-black font-mono text-slate-800 dark:text-slate-200">
+                          <span className="text-base font-semibold font-mono text-slate-800 dark:text-slate-200">
                             {cleanupPreview.counts?.productReviews ?? 0}
                           </span>
                         </div>
                         <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-center">
                           <span className="text-[10px] uppercase font-bold text-slate-400 block">Notifications</span>
-                          <span className="text-base font-black font-mono text-slate-800 dark:text-slate-200">
+                          <span className="text-base font-semibold font-mono text-slate-800 dark:text-slate-200">
                             {cleanupPreview.counts?.notifications ?? 0}
                           </span>
                         </div>

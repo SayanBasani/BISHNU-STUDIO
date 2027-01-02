@@ -81,7 +81,7 @@ export default function ForgotPasswordPage() {
           <div className="w-12 h-12 rounded-xl bg-blue-600 text-white flex items-center justify-center mx-auto shadow-md">
             <Printer className="w-7 h-7" />
           </div>
-          <h1 className="text-2xl font-extrabold text-gray-900 dark:text-white tracking-tight">
+          <h1 className="text-2xl font-semibold text-gray-900 dark:text-white tracking-tight">
             Reset Account Password
           </h1>
           <p className="text-xs text-gray-500 dark:text-gray-400">

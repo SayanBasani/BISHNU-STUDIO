@@ -276,7 +276,7 @@ export default function AdminDatabaseSettingsPage() {
       case "neon_primary":
         return (
           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-purple-500/10 text-purple-600 dark:text-purple-400 border border-purple-500/20">
-            <span className="w-2 h-2 rounded-full bg-purple-500 animate-pulse" />
+            <span className="w-2 h-2 rounded-full bg-purple-500" />
             Mode A: Neon Primary (Authoritative Production)
           </span>
         );
@@ -311,7 +311,7 @@ export default function AdminDatabaseSettingsPage() {
             <span>/</span>
             <span className="text-slate-700 dark:text-slate-200 font-medium">Database &amp; Storage</span>
           </div>
-          <h1 className="text-2xl font-extrabold text-slate-900 dark:text-white flex items-center gap-2.5">
+          <h1 className="text-2xl font-semibold text-slate-900 dark:text-white flex items-center gap-2.5">
             <Database className="w-6 h-6 text-purple-600 dark:text-purple-400" />
             Database &amp; Storage Architecture
           </h1>
@@ -362,7 +362,7 @@ export default function AdminDatabaseSettingsPage() {
             {/* 1. Operating Mode */}
             <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/80 p-5 shadow-sm space-y-3">
               <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
-                <span className="font-semibold uppercase tracking-wider text-[10px]">Operating Mode</span>
+                <span className="font-semibold tracking-normal text-[10px]">Operating Mode</span>
                 <span className="font-mono text-[11px] font-bold px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
                   Token #{data.controlPlane.fencingToken}
                 </span>
@@ -393,7 +393,7 @@ export default function AdminDatabaseSettingsPage() {
             {/* 2. Primary Database (Neon) */}
             <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/80 p-5 shadow-sm space-y-3">
               <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
-                <span className="font-semibold uppercase tracking-wider text-[10px]">Neon PostgreSQL Primary</span>
+                <span className="font-semibold tracking-normal text-[10px]">Neon PostgreSQL Primary</span>
                 <Cpu className="w-4 h-4 text-purple-600 dark:text-purple-400" />
               </div>
               <div className="flex items-center gap-2">
@@ -419,7 +419,7 @@ export default function AdminDatabaseSettingsPage() {
             {/* 3. Local PostgreSQL (Dev/Test) */}
             <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/80 p-5 shadow-sm space-y-3">
               <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
-                <span className="font-semibold uppercase tracking-wider text-[10px]">Local PostgreSQL</span>
+                <span className="font-semibold tracking-normal text-[10px]">Local PostgreSQL</span>
                 <HardDrive className="w-4 h-4 text-blue-600 dark:text-blue-400" />
               </div>
               <div className="flex items-center gap-2">
@@ -460,7 +460,7 @@ export default function AdminDatabaseSettingsPage() {
             {/* 4. Synchronization & Outbox */}
             <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/80 p-5 shadow-sm space-y-3">
               <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
-                <span className="font-semibold uppercase tracking-wider text-[10px]">Sync Outbox Queue</span>
+                <span className="font-semibold tracking-normal text-[10px]">Sync Outbox Queue</span>
                 {data.syncSummary.isSyncLocked ? (
                   <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300">
                     <Loader2 className="w-2.5 h-2.5 animate-spin" /> In Progress
@@ -471,7 +471,7 @@ export default function AdminDatabaseSettingsPage() {
               </div>
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
-                  <div className="text-xl font-extrabold text-slate-900 dark:text-white">
+                  <div className="text-xl font-semibold text-slate-900 dark:text-white">
                     {data.syncSummary.pendingCount}
                   </div>
                   <span className="text-xs text-slate-500">pending</span>
@@ -612,7 +612,7 @@ export default function AdminDatabaseSettingsPage() {
 
             {/* Synchronization History Table */}
             <div className="space-y-2">
-              <h3 className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider text-[10px]">
+              <h3 className="text-xs font-bold text-slate-700 dark:text-slate-300 tracking-normal text-[10px]">
                 Recent Synchronization Audits
               </h3>
               {history.length === 0 ? (

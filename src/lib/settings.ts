@@ -98,12 +98,12 @@ export const DEFAULT_SETTINGS: Omit<ShopSettingsData, "updatedAt"> = {
 
 export const DEFAULT_DEVELOPER_PROFILE: Omit<DeveloperProfileData, "updatedAt"> = {
   id: "default",
-  developerName: "Sayan (Antigravity Engineer)",
+  developerName: "Sayan Basani",
   professionalTitle: "Senior Full-Stack Engineer & Solutions Architect",
   biography:
     "Full-stack software engineer specializing in high-reliability e-commerce architectures, automated print pipelines, resilient payment workflows, and accessible responsive interfaces.",
   skills: [
-    "Next.js 14 (App Router)",
+    "Next.js 16 (App Router)",
     "TypeScript",
     "Tailwind CSS",
     "PostgreSQL & Drizzle ORM",
@@ -117,12 +117,12 @@ export const DEFAULT_DEVELOPER_PROFILE: Omit<DeveloperProfileData, "updatedAt"> 
   projectStartDate: null,
   projectCompletionDate: null,
   portfolioUrl: null,
-  githubUrl: null,
-  linkedinUrl: null,
+  githubUrl: "https://github.com/SayanBasani",
+  linkedinUrl: "https://www.linkedin.com/in/sayanbasani/",
   contactEmail: "developer@bishnustudio.com",
   avatarUrl: null,
   creditsStatement:
-    "Website developed and maintained by Sayan (Antigravity Engineer) for Bishnu Studio. All rights reserved.",
+    "Website developed and maintained by Sayan Basani for Bishnu Studio. All rights reserved.",
   isPublished: true,
 };
 

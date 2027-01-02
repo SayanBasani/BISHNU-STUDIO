@@ -150,7 +150,7 @@ export default function LaminationPage() {
           <Layers className="w-4 h-4" />
           Heavy-Duty Thermal Pouch Sealing
         </div>
-        <h1 className="text-3xl sm:text-4xl font-extrabold text-gray-900 dark:text-white tracking-tight">
+        <h1 className="text-3xl sm:text-4xl font-semibold text-gray-900 dark:text-white tracking-tight">
           Document Lamination Service
         </h1>
         <p className="text-gray-600 dark:text-gray-300 text-sm max-w-2xl leading-relaxed">
@@ -369,7 +369,7 @@ export default function LaminationPage() {
               <span className="font-bold text-gray-900 dark:text-white text-base">Total Estimated Price:</span>
               <div className="text-right">
                 <span
-                  className={`text-2xl font-extrabold text-purple-600 dark:text-purple-400 transition-opacity ${
+                  className={`text-2xl font-semibold text-purple-600 dark:text-purple-400 transition-opacity ${
                     calculating ? "opacity-60" : "opacity-100"
                   }`}
                 >

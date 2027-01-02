@@ -31,6 +31,7 @@ export default function AdminSecurityPage() {
   // Profile picture states
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [avatarImgError, setAvatarImgError] = useState(false);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [avatarSuccess, setAvatarSuccess] = useState<string | null>(null);
   const [avatarError, setAvatarError] = useState<string | null>(null);
@@ -217,7 +218,7 @@ export default function AdminSecurityPage() {
         </Link>
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-gray-200 dark:border-slate-800 pb-4">
           <div>
-            <h1 className="text-2xl font-extrabold text-gray-900 dark:text-white tracking-tight flex items-center gap-2">
+            <h1 className="text-2xl font-semibold text-gray-900 dark:text-white tracking-tight flex items-center gap-2">
               <ShieldCheck className="w-6 h-6 text-purple-600 dark:text-purple-400" />
               Administrator Profile &amp; Security
             </h1>
@@ -227,7 +228,7 @@ export default function AdminSecurityPage() {
           </div>
           <div className="flex items-center gap-2">
             <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
-              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+              <span className="w-2 h-2 rounded-full bg-emerald-500" />
               Active Admin Session
             </span>
           </div>
@@ -241,11 +242,12 @@ export default function AdminSecurityPage() {
           <div className="bg-white dark:bg-slate-900 rounded-2xl border border-gray-200 dark:border-slate-800 p-6 shadow-sm">
             <div className="flex items-center gap-4">
               <div className="relative group">
-                <div className="w-20 h-20 rounded-2xl overflow-hidden bg-gradient-to-tr from-purple-600 to-indigo-600 flex items-center justify-center text-white shadow-md border-2 border-white dark:border-slate-800">
-                  {previewUrl ? (
+                <div className="w-20 h-20 rounded-2xl overflow-hidden bg-slate-900 dark:bg-slate-800 flex items-center justify-center text-white shadow-md border-2 border-white dark:border-slate-800">
+                  {previewUrl && !avatarImgError ? (
                     <img
                       src={previewUrl}
                       alt={user?.fullName || "Administrator"}
+                      onError={() => setAvatarImgError(true)}
                       className="w-full h-full object-cover"
                     />
                   ) : (
@@ -270,7 +272,7 @@ export default function AdminSecurityPage() {
               </div>
 
               <div className="space-y-1 truncate">
-                <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-purple-100 dark:bg-purple-950 text-purple-700 dark:text-purple-300">
+                <span className="px-2 py-0.5 rounded text-[10px] font-bold tracking-normal bg-purple-100 dark:bg-purple-950 text-purple-700 dark:text-purple-300">
                   System Administrator
                 </span>
                 <h2 className="text-base font-bold text-gray-900 dark:text-white truncate">
@@ -381,7 +383,7 @@ export default function AdminSecurityPage() {
 
           {/* Emergency Recovery Instructions */}
           <div className="bg-slate-900 text-gray-200 rounded-2xl border border-slate-800 p-5 shadow-sm space-y-3">
-            <div className="flex items-center gap-2 text-purple-400 font-bold text-xs uppercase tracking-wider">
+            <div className="flex items-center gap-2 text-purple-400 font-bold text-xs tracking-normal">
               <Server className="w-4 h-4" />
               Emergency Owner Recovery
             </div>

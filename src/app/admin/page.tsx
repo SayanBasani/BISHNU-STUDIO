@@ -46,7 +46,7 @@ export default function AdminDashboardPage() {
       {/* Title */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+          <h1 className="text-2xl sm:text-3xl font-semibold text-slate-900 dark:text-white tracking-tight">
             Shop Performance Overview
           </h1>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
@@ -80,7 +80,7 @@ export default function AdminDashboardPage() {
               <DollarSign className="w-4 h-4" />
             </div>
           </div>
-          <p className="text-2xl font-extrabold text-slate-900 dark:text-white">
+          <p className="text-2xl font-semibold text-slate-900 dark:text-white">
             {formatINR(metrics.totalRevenue || 0)}
           </p>
           <p className="text-[11px] text-slate-400 dark:text-slate-500">
@@ -96,7 +96,7 @@ export default function AdminDashboardPage() {
               <Clock className="w-4 h-4" />
             </div>
           </div>
-          <p className="text-2xl font-extrabold text-amber-600 dark:text-amber-400">
+          <p className="text-2xl font-semibold text-amber-600 dark:text-amber-400">
             {metrics.pendingOrders || 0}
           </p>
           <p className="text-[11px] text-slate-400 dark:text-slate-500">Needs review & print start</p>
@@ -110,7 +110,7 @@ export default function AdminDashboardPage() {
               <TrendingUp className="w-4 h-4" />
             </div>
           </div>
-          <p className="text-2xl font-extrabold text-blue-600 dark:text-blue-400">
+          <p className="text-2xl font-semibold text-blue-600 dark:text-blue-400">
             {metrics.processingOrders || 0}
           </p>
           <p className="text-[11px] text-slate-400 dark:text-slate-500">Printing / Lamination in progress</p>
@@ -124,7 +124,7 @@ export default function AdminDashboardPage() {
               <Package className="w-4 h-4" />
             </div>
           </div>
-          <p className="text-2xl font-extrabold text-purple-600 dark:text-purple-400">
+          <p className="text-2xl font-semibold text-purple-600 dark:text-purple-400">
             {metrics.readyOrders || 0}
           </p>
           <p className="text-[11px] text-slate-400 dark:text-slate-500">Awaiting customer collection</p>
@@ -147,7 +147,7 @@ export default function AdminDashboardPage() {
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead>
-                <tr className="border-b border-slate-100 dark:border-slate-800 text-slate-400 dark:text-slate-500 font-semibold uppercase tracking-wider">
+                <tr className="border-b border-slate-100 dark:border-slate-800 text-slate-400 dark:text-slate-500 font-semibold tracking-normal">
                   <th className="pb-3 pr-3 whitespace-nowrap">Reference</th>
                   <th className="pb-3 px-2 whitespace-nowrap">Type</th>
                   <th className="pb-3 px-2 whitespace-nowrap">Amount</th>
@@ -235,7 +235,7 @@ export default function AdminDashboardPage() {
                         SKU: {prod.sku}
                       </p>
                     </div>
-                    <span className="px-2 py-0.5 rounded font-extrabold text-amber-900 dark:text-amber-200 bg-amber-200/80 dark:bg-amber-900/80 whitespace-nowrap shrink-0">
+                    <span className="px-2 py-0.5 rounded font-semibold text-amber-900 dark:text-amber-200 bg-amber-200/80 dark:bg-amber-900/80 whitespace-nowrap shrink-0">
                       {prod.stockQuantity} Left
                     </span>
                   </div>

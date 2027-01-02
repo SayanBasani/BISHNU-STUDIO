@@ -154,7 +154,7 @@ export default function PhotoPrintingPage() {
           <Camera className="w-4 h-4" />
           True-Tone Studio Photo Lab
         </div>
-        <h1 className="text-3xl sm:text-4xl font-extrabold text-gray-900 dark:text-white tracking-tight">
+        <h1 className="text-3xl sm:text-4xl font-semibold text-gray-900 dark:text-white tracking-tight">
           Photo Printing Studio
         </h1>
         <p className="text-gray-600 dark:text-gray-300 text-sm max-w-2xl leading-relaxed">
@@ -403,7 +403,7 @@ export default function PhotoPrintingPage() {
               <span className="font-bold text-gray-900 dark:text-white text-base">Estimated Total:</span>
               <div className="text-right">
                 <span
-                  className={`text-2xl font-extrabold text-rose-600 dark:text-rose-400 transition-opacity ${
+                  className={`text-2xl font-semibold text-rose-600 dark:text-rose-400 transition-opacity ${
                     calculating ? "opacity-60" : "opacity-100"
                   }`}
                 >

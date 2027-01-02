@@ -18,7 +18,7 @@ export default async function TermsPage() {
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-8">
       <div className="space-y-3">
-        <h1 className="text-3xl font-extrabold text-gray-900 dark:text-white tracking-tight">
+        <h1 className="text-3xl font-semibold text-gray-900 dark:text-white tracking-tight">
           Terms &amp; Conditions of Service
         </h1>
         <p className="text-gray-500 dark:text-gray-400 text-sm">

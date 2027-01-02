@@ -128,7 +128,7 @@ function BlockedContent() {
         <div className="p-6 sm:p-8 space-y-6">
           <div className="bg-slate-50 dark:bg-slate-800/60 rounded-xl p-4 border border-slate-200 dark:border-slate-700/60 space-y-2">
             <div className="flex justify-between items-center text-xs text-slate-500 dark:text-slate-400">
-              <span className="font-semibold uppercase tracking-wider">Restriction Details</span>
+              <span className="font-semibold tracking-normal">Restriction Details</span>
               <span>Effective Date: {formattedDate}</span>
             </div>
             <div className="text-sm font-medium text-slate-800 dark:text-slate-200">

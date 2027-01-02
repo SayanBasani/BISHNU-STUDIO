@@ -39,7 +39,7 @@ export default function Footer() {
                 <span className="text-xl font-bold tracking-tight text-white">
                   {shop.shopName}
                 </span>
-                <span className="block text-xs uppercase tracking-wider text-blue-400 font-semibold">
+                <span className="block text-xs tracking-normal text-blue-400 font-semibold">
                   Printing &amp; Stationery Hub
                 </span>
               </div>
@@ -55,7 +55,7 @@ export default function Footer() {
 
           {/* Col 2: Services */}
           <div>
-            <h3 className="text-sm font-semibold uppercase tracking-wider text-white mb-4">
+            <h3 className="text-sm font-semibold tracking-normal text-white mb-4">
               Printing &amp; Services
             </h3>
             <ul className="space-y-2.5 text-sm">
@@ -101,7 +101,7 @@ export default function Footer() {
 
           {/* Col 3: Customer Care & Policy */}
           <div>
-            <h3 className="text-sm font-semibold uppercase tracking-wider text-white mb-4">
+            <h3 className="text-sm font-semibold tracking-normal text-white mb-4">
               Customer Support &amp; Policy
             </h3>
             <ul className="space-y-2.5 text-sm">
@@ -149,7 +149,7 @@ export default function Footer() {
 
           {/* Col 4: Shop Contact & Hours (Dynamic) */}
           <div className="space-y-3">
-            <h3 className="text-sm font-semibold uppercase tracking-wider text-white mb-4">
+            <h3 className="text-sm font-semibold tracking-normal text-white mb-4">
               Visit {shop.shopName}
             </h3>
             <div className="flex items-start gap-2.5 text-sm text-gray-400">

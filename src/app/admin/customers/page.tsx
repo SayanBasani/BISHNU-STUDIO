@@ -159,7 +159,7 @@ export default function AdminCustomersPage() {
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+          <h1 className="text-2xl font-semibold text-slate-900 dark:text-white tracking-tight">
             Customer Accounts Directory
           </h1>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
@@ -248,7 +248,7 @@ export default function AdminCustomersPage() {
         <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider text-[11px]">
+              <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 font-bold tracking-normal text-[11px]">
                 <tr>
                   <th className="py-3 px-2.5">Customer</th>
                   <th className="py-3 px-2.5">Contact Info</th>
@@ -301,7 +301,7 @@ export default function AdminCustomersPage() {
                       <td className="py-3 px-2.5">
                         <div className="flex flex-col gap-1 items-start">
                           <span
-                            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider whitespace-nowrap ${
+                            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold tracking-normal whitespace-nowrap ${
                               isBlocked
                                 ? "bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300"
                                 : "bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300"

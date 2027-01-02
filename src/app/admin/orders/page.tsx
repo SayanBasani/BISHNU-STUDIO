@@ -219,7 +219,7 @@ function AdminOrdersContent() {
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight flex items-center gap-2.5">
+          <h1 className="text-2xl font-semibold text-slate-900 dark:text-white tracking-tight flex items-center gap-2.5">
             <Package className="w-7 h-7 text-purple-600 dark:text-purple-400" />
             Order Management & Fulfillment Hub
           </h1>
@@ -353,7 +353,7 @@ function AdminOrdersContent() {
           <div className="hidden lg:block bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs border-collapse">
-                <thead className="bg-slate-50 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider text-[10px]">
+                <thead className="bg-slate-50 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 font-bold tracking-normal text-[10px]">
                   <tr>
                     <th className="py-3 px-2 w-10 text-center">#</th>
                     <th className="py-2.5 px-1.5">Order Ref</th>
@@ -551,7 +551,7 @@ function AdminOrdersContent() {
                         {formatCompactDateTime(ord.createdAt)}
                       </span>
                     </div>
-                    <div className="text-right font-mono font-black text-slate-900 dark:text-white text-base">
+                    <div className="text-right font-mono font-semibold text-slate-900 dark:text-white text-base">
                       {formatINR(ord.totalAmount)}
                     </div>
                   </div>

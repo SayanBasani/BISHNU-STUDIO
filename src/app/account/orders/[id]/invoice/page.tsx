@@ -110,7 +110,7 @@ export default function OrderInvoicePage() {
         {/* Header */}
         <header className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 border-b border-slate-200 pb-6">
           <div className="space-y-1">
-            <h1 className="text-2xl font-black tracking-tight text-slate-900">
+            <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
               {brandName}
             </h1>
             <p className="text-xs text-slate-600 max-w-sm leading-relaxed">
@@ -132,10 +132,10 @@ export default function OrderInvoicePage() {
           </div>
 
           <div className="sm:text-right space-y-1">
-            <span className="inline-block px-2.5 py-0.5 rounded bg-slate-900 text-white text-[10px] font-bold uppercase tracking-wider">
+            <span className="inline-block px-2.5 py-0.5 rounded bg-slate-900 text-white text-[10px] font-bold tracking-normal">
               Order Receipt
             </span>
-            <p className="text-base font-extrabold font-mono text-slate-900">
+            <p className="text-base font-semibold font-mono text-slate-900">
               {order.orderReference}
             </p>
             <p className="text-xs text-slate-500">
@@ -150,7 +150,7 @@ export default function OrderInvoicePage() {
         {/* Customer & Payment Metadata */}
         <section className="grid grid-cols-1 sm:grid-cols-2 gap-6 text-xs">
           <div className="space-y-1">
-            <h2 className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+            <h2 className="text-[11px] font-bold tracking-normal text-slate-400">
               {isDelivery ? "Billed & Shipped To" : "Customer & Pickup Counter"}
             </h2>
             <p className="font-bold text-slate-900 text-sm">
@@ -180,7 +180,7 @@ export default function OrderInvoicePage() {
           </div>
 
           <div className="space-y-1 sm:text-right">
-            <h2 className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+            <h2 className="text-[11px] font-bold tracking-normal text-slate-400">
               Payment Summary
             </h2>
             <p className="font-semibold text-slate-800">
@@ -206,7 +206,7 @@ export default function OrderInvoicePage() {
         <section className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
-              <tr className="border-y border-slate-200 bg-slate-50 text-slate-500 uppercase text-[10px] tracking-wider">
+              <tr className="border-y border-slate-200 bg-slate-50 text-slate-500 text-[10px] tracking-normal">
                 <th className="py-2.5 px-3 font-bold">Item / Print Service</th>
                 <th className="py-2.5 px-3 font-bold text-center">Qty</th>
                 <th className="py-2.5 px-3 font-bold text-right">Unit Rate</th>
@@ -267,7 +267,7 @@ export default function OrderInvoicePage() {
                   : "FREE"}
               </span>
             </div>
-            <div className="flex justify-between text-sm font-black text-slate-900 border-t border-slate-200 pt-2">
+            <div className="flex justify-between text-sm font-semibold text-slate-900 border-t border-slate-200 pt-2">
               <span>Grand Total</span>
               <span className="font-mono tabular-nums">{formatINR(order.totalAmount)}</span>
             </div>

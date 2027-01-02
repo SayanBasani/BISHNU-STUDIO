@@ -213,7 +213,7 @@ export default function ShopPage() {
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
       {/* Header & Bio */}
       <div className="space-y-3">
-        <h1 className="text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+        <h1 className="text-3xl font-semibold text-slate-900 dark:text-white tracking-tight">
           Stationery & Shop Supplies
         </h1>
         <p className="text-slate-600 dark:text-slate-400 text-sm max-w-2xl">
@@ -309,7 +309,7 @@ export default function ShopPage() {
                   : "bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700"
               }`}
             >
-              {inStockOnly ? "✓ In Stock Only" : "In Stock Only"}
+              {inStockOnly ? "In Stock Only" : "In Stock Only"}
             </button>
 
             <select

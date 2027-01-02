@@ -200,7 +200,7 @@ export default async function HomePage() {
                 <span>Stationery Store &bull; Professional Printing Studio</span>
               </div>
 
-              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black text-slate-900 dark:text-white tracking-tight leading-[1.15]">
+              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-semibold text-slate-900 dark:text-white tracking-tight leading-[1.15]">
                 Custom Printing Services &amp; Everyday Stationery Supplies
               </h1>
 
@@ -249,7 +249,7 @@ export default async function HomePage() {
               <div className="bg-slate-50/70 dark:bg-slate-800/50 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 sm:p-7 shadow-sm space-y-5">
                 <div className="flex items-center justify-between border-b border-slate-200/80 dark:border-slate-700/80 pb-3">
                   <div>
-                    <h2 className="font-extrabold text-sm text-slate-900 dark:text-white">
+                    <h2 className="font-semibold text-sm text-slate-900 dark:text-white">
                       {effectiveShopName} Counter
                     </h2>
                     <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -343,10 +343,10 @@ export default async function HomePage() {
          ========================================================================= */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20 border-b border-slate-200/80 dark:border-slate-800/80">
         <div className="max-w-2xl mb-10">
-          <span className="text-xs font-bold text-blue-600 dark:text-blue-400 uppercase tracking-wider block mb-1">
+          <span className="text-xs font-bold text-blue-600 dark:text-blue-400 tracking-normal block mb-1">
             Printing &amp; Finishing
           </span>
-          <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+          <h2 className="text-2xl sm:text-3xl font-semibold text-slate-900 dark:text-white tracking-tight">
             Specialized Print Services
           </h2>
           <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
@@ -373,7 +373,7 @@ export default async function HomePage() {
                   </div>
 
                   <div>
-                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                    <span className="text-[10px] font-bold text-slate-400 tracking-normal">
                       {srv.category}
                     </span>
                     <h3 className="text-base font-bold text-slate-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400 transition">
@@ -416,10 +416,10 @@ export default async function HomePage() {
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20 border-b border-slate-200/80 dark:border-slate-800/80">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
           <div>
-            <span className="text-xs font-bold text-blue-600 dark:text-blue-400 uppercase tracking-wider block mb-1">
+            <span className="text-xs font-bold text-blue-600 dark:text-blue-400 tracking-normal block mb-1">
               Store Catalogue
             </span>
-            <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+            <h2 className="text-2xl sm:text-3xl font-semibold text-slate-900 dark:text-white tracking-tight">
               Featured Stationery Supplies
             </h2>
             <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
@@ -523,7 +523,7 @@ export default async function HomePage() {
                       </h3>
 
                       <div className="flex items-baseline gap-2 pt-1">
-                        <span className="text-base font-extrabold price-tabular text-slate-900 dark:text-white">
+                        <span className="text-base font-semibold price-tabular text-slate-900 dark:text-white">
                           {formatINR(prod.discountedPrice || prod.price)}
                         </span>
                         {hasDiscount && (
@@ -555,10 +555,10 @@ export default async function HomePage() {
          ========================================================================= */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20 border-b border-slate-200/80 dark:border-slate-800/80">
         <div className="max-w-2xl mb-10">
-          <span className="text-xs font-bold text-blue-600 dark:text-blue-400 uppercase tracking-wider block mb-1">
+          <span className="text-xs font-bold text-blue-600 dark:text-blue-400 tracking-normal block mb-1">
             Service Commitment
           </span>
-          <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+          <h2 className="text-2xl sm:text-3xl font-semibold text-slate-900 dark:text-white tracking-tight">
             The {effectiveShopName} Standard
           </h2>
           <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
@@ -627,7 +627,7 @@ export default async function HomePage() {
               <PackageCheck className="w-3.5 h-3.5 text-blue-400" />
               <span>Customer Self-Service</span>
             </div>
-            <h2 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
+            <h2 className="text-2xl sm:text-3xl font-semibold text-white tracking-tight">
               Track Your Print Job or Order Status
             </h2>
             <p className="text-sm text-slate-300 leading-relaxed">

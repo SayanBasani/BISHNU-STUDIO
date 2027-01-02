@@ -21,6 +21,21 @@
 
 ## Entries
 
+### [2027-01-02] — [ROADMAP Index `69`] — Whole-Project `/unslop` Polish Sweep (62 TSX Files) + Global Search, Profile Hover Upload, Admin Avatar Fallback & Developer Settings
+- **Type:** `UI/UX` | `Fix` | `Config`
+- **Status:** 🟢 Verified
+- **Problem:** Full-project `unslop` audit flagged loud heading weights (`font-black`/`font-extrabold`), wide-tracked uppercase labels, chrome hue gradients, non-live `animate-pulse` dots, a decorative `blur-3xl` blob on `/developer`, hype copy (`seamless`), and raw check/close glyphs across `src/app/**` and `src/components/**`. Also applied requested live UX updates: global Navbar search, clickable account dropdown header, hover camera upload on profile avatar, broken admin avatar `onError` fallback, and updated developer profile defaults.
+- **What Changed / Fixed:**
+  - **Whole-project `unslop` sweep (62 TSX files):** Normalized `148` `font-black`/`font-extrabold` → `font-semibold`; converted `112` wide-tracked uppercase labels → sentence case (`tracking-normal`); quieted `15` chrome `bg-gradient-to-*` hue gradients to solid neutral/accent surfaces (preserving `ServiceSpecPreview.tsx` physical preview Moment); removed decorative `blur-3xl` blob (`developer/page.tsx`), `seamless` (`register/page.tsx`), 6 non-live `animate-pulse` dots (keeping the 4 real loading skeletons), and raw `✕`/`✓` symbols.
+  - **Live UX updates:** Added global expandable search bar and clickable mobile/desktop account headers in [`src/components/Navbar.tsx`](file:///C:/dev/Antigravity/bishnu-studio/src/components/Navbar.tsx); clickable hover-camera upload overlay on [`src/app/account/profile/page.tsx`](file:///C:/dev/Antigravity/bishnu-studio/src/app/account/profile/page.tsx); broken avatar `onError` fallback on [`src/app/admin/settings/security/page.tsx`](file:///C:/dev/Antigravity/bishnu-studio/src/app/admin/settings/security/page.tsx); updated `Sayan Basani` + GitHub/LinkedIn defaults and removed authorship statement banner in [`src/lib/settings.ts`](file:///C:/dev/Antigravity/bishnu-studio/src/lib/settings.ts), [`src/app/admin/settings/developer/page.tsx`](file:///C:/dev/Antigravity/bishnu-studio/src/app/admin/settings/developer/page.tsx), and [`src/app/developer/page.tsx`](file:///C:/dev/Antigravity/bishnu-studio/src/app/developer/page.tsx); updated [`.env.example`](file:///C:/dev/Antigravity/bishnu-studio/.env.example) for `STORAGE_PROVIDER=b2`.
+  - Updated [`ROADMAP.md`](file:///C:/dev/Antigravity/bishnu-studio/ROADMAP.md) adding **Index `69`** 🟢 **Green** (`3 🔴 Red · 3 🔵 Blue · 64 🟢 Green · 70 Total`).
+- **Verification:**
+  - Post-sweep scan: `font-black/extrabold = 0`, `uppercase+tracking = 0`, `blur-2xl/3xl = 0`, `animate-pulse = 4` (loading skeletons only).
+  - `npx tsc --noEmit` → **`0` errors** (exit `0`).
+  - `npm run lint` → **`0` errors** (exit `0`).
+  - `npm run build` → **exit `0`**.
+- **Follow-Ups:** Commit and push to `origin main` when ready so Render automatically redeploys all updates.
+
 ### [2027-01-02] — [ROADMAP Index `23`] — Cloudflare Workers Compatibility Audit & OpenNext Scaffold
 - **Type:** `Config` | `Audit`
 - **Status:** 🔵 In Progress *(Scaffold Ready — Pending `opennextjs-cloudflare` install & `wrangler dev` test)*

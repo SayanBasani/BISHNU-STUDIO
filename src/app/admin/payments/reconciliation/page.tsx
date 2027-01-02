@@ -277,7 +277,7 @@ export default function PaymentReconciliationPage() {
               &larr; Back to Payment Verification Queue
             </Link>
           </div>
-          <h1 className="text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight flex items-center gap-2.5">
+          <h1 className="text-2xl font-semibold text-slate-900 dark:text-white tracking-tight flex items-center gap-2.5">
             <Building className="w-6 h-6 text-purple-600 dark:text-purple-400" />
             UPI Receiving Account History &amp; Payment Reconciliation
           </h1>
@@ -322,14 +322,14 @@ export default function PaymentReconciliationPage() {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800/80 rounded-2xl p-5 shadow-sm">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+            <span className="text-xs font-bold tracking-normal text-emerald-600 dark:text-emerald-400">
               Confirmed Received Money
             </span>
             <div className="w-8 h-8 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 flex items-center justify-center">
               <ShieldCheck className="w-4 h-4" />
             </div>
           </div>
-          <div className="text-2xl font-black text-slate-900 dark:text-white mt-2">
+          <div className="text-2xl font-semibold text-slate-900 dark:text-white mt-2">
             {formatINR(overallMetrics.totalVerifiedRevenue)}
           </div>
           <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
@@ -339,14 +339,14 @@ export default function PaymentReconciliationPage() {
 
         <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800/80 rounded-2xl p-5 shadow-sm">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">
+            <span className="text-xs font-bold tracking-normal text-amber-600 dark:text-amber-400">
               Claims Awaiting Review
             </span>
             <div className="w-8 h-8 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-amber-600 flex items-center justify-center">
               <Clock className="w-4 h-4" />
             </div>
           </div>
-          <div className="text-2xl font-black text-slate-900 dark:text-white mt-2">
+          <div className="text-2xl font-semibold text-slate-900 dark:text-white mt-2">
             {formatINR(overallMetrics.totalPendingReview)}
           </div>
           <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
@@ -356,14 +356,14 @@ export default function PaymentReconciliationPage() {
 
         <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800/80 rounded-2xl p-5 shadow-sm">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-rose-600 dark:text-rose-400">
+            <span className="text-xs font-bold tracking-normal text-rose-600 dark:text-rose-400">
               Rejected / Invalid Claims
             </span>
             <div className="w-8 h-8 rounded-xl bg-rose-50 dark:bg-rose-950/60 text-rose-600 flex items-center justify-center">
               <XCircle className="w-4 h-4" />
             </div>
           </div>
-          <div className="text-2xl font-black text-slate-900 dark:text-white mt-2">
+          <div className="text-2xl font-semibold text-slate-900 dark:text-white mt-2">
             {formatINR(overallMetrics.totalRejectedAmount)}
           </div>
           <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
@@ -373,14 +373,14 @@ export default function PaymentReconciliationPage() {
 
         <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800/80 rounded-2xl p-5 shadow-sm">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400">
+            <span className="text-xs font-bold tracking-normal text-blue-600 dark:text-blue-400">
               Total Submissions
             </span>
             <div className="w-8 h-8 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 flex items-center justify-center">
               <FileSpreadsheet className="w-4 h-4" />
             </div>
           </div>
-          <div className="text-2xl font-black text-slate-900 dark:text-white mt-2">
+          <div className="text-2xl font-semibold text-slate-900 dark:text-white mt-2">
             {overallMetrics.totalSubmissionsCount}
           </div>
           <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
@@ -390,19 +390,19 @@ export default function PaymentReconciliationPage() {
       </div>
 
       {/* Active Receiving Account Banner & Switch Action */}
-      <div className="bg-gradient-to-r from-purple-900 via-indigo-900 to-slate-900 text-white rounded-3xl p-6 shadow-md border border-purple-800/40 relative overflow-hidden">
+      <div className="bg-slate-900 dark:bg-slate-800 text-white rounded-3xl p-6 shadow-md border border-purple-800/40 relative overflow-hidden">
         <div className="absolute right-0 top-0 bottom-0 w-1/3 bg-white/5 skew-x-12 pointer-events-none" />
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 relative z-10">
           <div>
             <div className="flex items-center gap-2">
-              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500 text-white uppercase tracking-wider">
+              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500 text-white tracking-normal">
                 Currently Live For Customers
               </span>
               <span className="text-xs text-purple-200">
                 Active Receiving Account
               </span>
             </div>
-            <h2 className="text-xl sm:text-2xl font-black text-white mt-2 flex items-center gap-2">
+            <h2 className="text-xl sm:text-2xl font-semibold text-white mt-2 flex items-center gap-2">
               <span>{activeAccount?.accountDisplayName || "Primary Receiving Account"}</span>
               <span className="font-mono text-sm sm:text-base font-normal text-purple-200 bg-white/10 px-2.5 py-0.5 rounded-lg border border-white/10">
                 {activeAccount?.upiId || "Loading..."}
@@ -442,7 +442,7 @@ export default function PaymentReconciliationPage() {
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead>
-              <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider">
+              <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 font-bold tracking-normal">
                 <th className="py-3 px-3">Account / Handle</th>
                 <th className="py-3 px-3">Merchant Name</th>
                 <th className="py-3 px-3">Active Period</th>
@@ -700,7 +700,7 @@ export default function PaymentReconciliationPage() {
         <div className="overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-xl">
           <table className="w-full text-left text-xs">
             <thead>
-              <tr className="bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider">
+              <tr className="bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 font-bold tracking-normal">
                 <th className="py-3 px-3">Date</th>
                 <th className="py-3 px-3">Order Ref</th>
                 <th className="py-3 px-3">Customer</th>

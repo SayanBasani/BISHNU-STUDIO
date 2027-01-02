@@ -248,10 +248,10 @@ export default function AdminCustomerDetailPage() {
               className="border-slate-200 dark:border-slate-700 w-12 h-12 text-base"
             />
             <div>
-              <h1 className="text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight flex items-center gap-2">
+              <h1 className="text-2xl font-semibold text-slate-900 dark:text-white tracking-tight flex items-center gap-2">
                 {customer.fullName}
                 <span
-                  className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
+                  className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold tracking-normal ${
                     isBlocked
                       ? "bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300"
                       : "bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300"
@@ -430,12 +430,12 @@ export default function AdminCustomerDetailPage() {
                     >
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-1.5">
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold tracking-normal bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
                             <TypeIcon className="w-2.5 h-2.5" />
                             {addr.addressType}
                           </span>
                           {addr.isDefault && (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300">
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold tracking-normal bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300">
                               <Star className="w-2.5 h-2.5 fill-emerald-700" /> Default
                             </span>
                           )}

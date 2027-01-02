@@ -43,7 +43,7 @@ export default function MobileStickyOrderBar({
       <div className="max-w-7xl mx-auto flex items-center justify-between gap-3">
         <div className="min-w-0 shrink-0">
           <div
-            className={`text-base font-extrabold text-slate-900 dark:text-white font-mono tabular-nums leading-tight transition-opacity ${
+            className={`text-base font-semibold text-slate-900 dark:text-white font-mono tabular-nums leading-tight transition-opacity ${
               calculating ? "opacity-60" : "opacity-100"
             }`}
           >

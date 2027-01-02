@@ -158,7 +158,7 @@ export default function AdminDeveloperSettingsPage() {
               Settings
             </Link>
           </div>
-          <h1 className="text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight flex items-center gap-2.5">
+          <h1 className="text-2xl font-semibold text-slate-900 dark:text-white tracking-tight flex items-center gap-2.5">
             <Code2 className="w-6 h-6 text-blue-600 dark:text-blue-400" />
             Developer Profile &amp; Authorship Credits
           </h1>
@@ -203,7 +203,7 @@ export default function AdminDeveloperSettingsPage() {
         <form onSubmit={handleSubmit} className="lg:col-span-7 space-y-6">
           {/* Card: Basic Identity */}
           <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-sm space-y-4">
-            <h2 className="text-sm font-bold text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-2">
+            <h2 className="text-sm font-bold text-slate-900 dark:text-white tracking-normal flex items-center gap-2">
               <User className="w-4 h-4 text-blue-500" />
               Developer Identity
             </h2>
@@ -266,29 +266,12 @@ export default function AdminDeveloperSettingsPage() {
             </div>
           </div>
 
-          {/* Card: Official Credits Statement */}
+          {/* Card: Bishnu Studio Contributions */}
           <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-sm space-y-4">
-            <h2 className="text-sm font-bold text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-2">
+            <h2 className="text-sm font-bold text-slate-900 dark:text-white tracking-normal flex items-center gap-2">
               <Award className="w-4 h-4 text-amber-500" />
-              Official Authorship &amp; Credits Statement
+              Project Contributions
             </h2>
-
-            <div>
-              <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
-                Credits Statement *
-              </label>
-              <textarea
-                required
-                rows={2}
-                value={formData.creditsStatement}
-                onChange={(e) => setFormData({ ...formData, creditsStatement: e.target.value })}
-                className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-                placeholder="Website developed and maintained by Sayan (Antigravity Engineer) for Bishnu Studio."
-              />
-              <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
-                This exact statement is displayed on the credits page highlight banner and authenticated in site documentation.
-              </p>
-            </div>
 
             <div>
               <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
@@ -334,7 +317,7 @@ export default function AdminDeveloperSettingsPage() {
 
           {/* Card: Skills & Social Links */}
           <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-sm space-y-4">
-            <h2 className="text-sm font-bold text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-2">
+            <h2 className="text-sm font-bold text-slate-900 dark:text-white tracking-normal flex items-center gap-2">
               <Layers className="w-4 h-4 text-indigo-500" />
               Technologies &amp; Verified Links
             </h2>
@@ -457,7 +440,7 @@ export default function AdminDeveloperSettingsPage() {
         <div className="lg:col-span-5 space-y-4">
           <div className="sticky top-6">
             <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
+              <span className="text-xs font-bold text-slate-500 tracking-normal">
                 Live Card Preview
               </span>
               <span
@@ -480,12 +463,12 @@ export default function AdminDeveloperSettingsPage() {
                     className="w-16 h-16 rounded-2xl object-cover border border-slate-200 dark:border-slate-700 shadow-sm"
                   />
                 ) : (
-                  <div className="w-16 h-16 rounded-2xl bg-gradient-to-tr from-blue-600 to-indigo-600 text-white flex items-center justify-center font-bold text-2xl shadow-sm">
+                  <div className="w-16 h-16 rounded-2xl bg-slate-900 dark:bg-slate-800 text-white flex items-center justify-center font-bold text-2xl shadow-sm">
                     {formData.developerName ? formData.developerName.charAt(0) : "S"}
                   </div>
                 )}
                 <div>
-                  <h3 className="font-extrabold text-base text-slate-900 dark:text-white">
+                  <h3 className="font-semibold text-base text-slate-900 dark:text-white">
                     {formData.developerName || "Developer Name"}
                   </h3>
                   <p className="text-xs text-blue-600 dark:text-blue-400 font-medium">
@@ -501,7 +484,7 @@ export default function AdminDeveloperSettingsPage() {
               </div>
 
               <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800">
-                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">
+                <span className="text-[10px] font-bold text-slate-400 tracking-normal block mb-1">
                   Credits Statement
                 </span>
                 <p className="text-xs font-semibold text-slate-800 dark:text-slate-200 leading-relaxed">
@@ -510,7 +493,7 @@ export default function AdminDeveloperSettingsPage() {
               </div>
 
               <div>
-                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1.5">
+                <span className="text-[10px] font-bold text-slate-400 tracking-normal block mb-1.5">
                   Skills &amp; Technologies
                 </span>
                 <div className="flex flex-wrap gap-1">

@@ -187,11 +187,11 @@ export default function AdminNotificationsPage() {
       <div className="bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-8 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-purple-600 to-indigo-600 text-white flex items-center justify-center shadow-md">
+            <div className="w-12 h-12 rounded-2xl bg-slate-900 dark:bg-slate-800 text-white flex items-center justify-center shadow-md">
               <Bell className="w-6 h-6" />
             </div>
             <div>
-              <h1 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight">
+              <h1 className="text-xl sm:text-2xl font-semibold text-slate-900 dark:text-white tracking-tight">
                 Admin Notifications
               </h1>
               <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
@@ -316,18 +316,18 @@ export default function AdminNotificationsPage() {
                     </span>
 
                     {!item.isRead && (
-                      <span className="px-2 py-0.5 text-[10px] font-extrabold rounded-full bg-purple-100 text-purple-700 dark:bg-purple-950 dark:text-purple-300">
+                      <span className="px-2 py-0.5 text-[10px] font-semibold rounded-full bg-purple-100 text-purple-700 dark:bg-purple-950 dark:text-purple-300">
                         New
                       </span>
                     )}
 
                     {item.priority === "urgent" && (
-                      <span className="px-2 py-0.5 text-[10px] font-black uppercase tracking-wider rounded-full bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300">
+                      <span className="px-2 py-0.5 text-[10px] font-semibold tracking-normal rounded-full bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300">
                         Urgent Action
                       </span>
                     )}
                     {item.priority === "high" && (
-                      <span className="px-2 py-0.5 text-[10px] font-black uppercase tracking-wider rounded-full bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300">
+                      <span className="px-2 py-0.5 text-[10px] font-semibold tracking-normal rounded-full bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300">
                         Priority
                       </span>
                     )}

@@ -64,7 +64,7 @@ export default function ServiceSpecPreview(props: ServiceSpecPreviewProps) {
         {props.serviceType === "pvc_card" && (
           <div className="w-full max-w-[230px] aspect-[1.586/1] rounded-xl bg-gradient-to-br from-slate-800 via-slate-900 to-blue-950 text-white p-3.5 shadow-md border border-slate-700 flex flex-col justify-between">
             <div className="flex items-center justify-between text-[10px]">
-              <span className="font-bold tracking-wide text-blue-300 uppercase">
+              <span className="font-bold tracking-normal text-blue-300">
                 ISO CR80 · 0.76mm
               </span>
               <span className="px-1.5 py-0.5 rounded bg-white/10 font-mono">
@@ -195,7 +195,7 @@ export default function ServiceSpecPreview(props: ServiceSpecPreviewProps) {
                 <div className="h-1.5 w-2/3 rounded bg-slate-300 dark:bg-slate-700" />
                 <div className="h-1.5 w-full rounded bg-slate-200 dark:bg-slate-800" />
                 <div className="h-1.5 w-4/5 rounded bg-slate-200 dark:bg-slate-800" />
-                <span className="text-[8px] font-bold text-purple-600 dark:text-purple-400 uppercase tracking-wider">
+                <span className="text-[8px] font-bold text-purple-600 dark:text-purple-400 tracking-normal">
                   Sealed Edge
                 </span>
               </div>

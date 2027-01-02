@@ -150,7 +150,7 @@ export default function PvcCardPage() {
           <CreditCard className="w-4 h-4" />
           High-Durability PVC Smart Card
         </div>
-        <h1 className="text-3xl sm:text-4xl font-extrabold text-gray-900 dark:text-white tracking-tight">
+        <h1 className="text-3xl sm:text-4xl font-semibold text-gray-900 dark:text-white tracking-tight">
           PVC Card Printing Service
         </h1>
         <p className="text-gray-600 dark:text-gray-300 text-sm max-w-2xl leading-relaxed">
@@ -333,7 +333,7 @@ export default function PvcCardPage() {
               <span className="font-bold text-gray-900 dark:text-white text-base">Estimated Total:</span>
               <div className="text-right">
                 <span
-                  className={`text-2xl font-extrabold text-blue-600 dark:text-blue-400 transition-opacity ${
+                  className={`text-2xl font-semibold text-blue-600 dark:text-blue-400 transition-opacity ${
                     calculating ? "opacity-60" : "opacity-100"
                   }`}
                 >
@@ -347,7 +347,7 @@ export default function PvcCardPage() {
           </div>
 
           {/* Privacy & Handling Guarantee */}
-          <div className="bg-gradient-to-br from-slate-900 to-indigo-950 text-white rounded-2xl p-6 space-y-4 shadow-sm border border-slate-800">
+          <div className="bg-slate-900 dark:bg-slate-800 text-white rounded-2xl p-6 space-y-4 shadow-sm border border-slate-800">
             <div className="flex items-center gap-2 text-emerald-400 font-semibold text-sm">
               <ShieldCheck className="w-5 h-5 shrink-0" />
               <span>Identity Document Protection</span>

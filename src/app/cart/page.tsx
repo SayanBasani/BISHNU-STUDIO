@@ -146,7 +146,7 @@ export default function CartPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between border-b border-gray-200 dark:border-slate-800 pb-5 gap-4">
         <div>
-          <h1 className="text-3xl font-extrabold text-gray-900 dark:text-white tracking-tight">
+          <h1 className="text-3xl font-semibold text-gray-900 dark:text-white tracking-tight">
             Shopping Cart
           </h1>
           <p className="text-gray-500 dark:text-gray-400 text-xs mt-1">
@@ -226,7 +226,7 @@ export default function CartPage() {
                       <h3 className="font-bold text-gray-900 dark:text-white text-sm truncate">
                         {item.name}
                       </h3>
-                      <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-gray-300">
+                      <span className="text-[10px] font-bold tracking-normal px-2 py-0.5 rounded-full bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-gray-300">
                         {item.itemType.replace(/_/g, " ")}
                       </span>
                     </div>
@@ -266,7 +266,7 @@ export default function CartPage() {
                   </div>
 
                   <div className="text-right min-w-[80px]">
-                    <p className="text-base font-extrabold text-gray-900 dark:text-white">
+                    <p className="text-base font-semibold text-gray-900 dark:text-white">
                       {formatINR(item.totalPrice)}
                     </p>
                   </div>
@@ -332,7 +332,7 @@ export default function CartPage() {
                 Selected Checkout Subtotal:
               </span>
               <div className="text-right">
-                <span className="text-2xl font-extrabold text-blue-600 dark:text-blue-400">
+                <span className="text-2xl font-semibold text-blue-600 dark:text-blue-400">
                   {formatINR(selectedSubtotal)}
                 </span>
                 <p className="text-[10px] text-gray-400 dark:text-slate-500">Taxes included</p>

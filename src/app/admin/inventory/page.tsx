@@ -138,7 +138,7 @@ export default function AdminInventoryPage() {
       {/* Title & Stats */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-4">
         <div>
-          <h1 className="text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight flex items-center gap-2">
+          <h1 className="text-2xl font-semibold text-slate-900 dark:text-white tracking-tight flex items-center gap-2">
             <Boxes className="w-6 h-6 text-purple-600" />
             Inventory Stock Ledger
           </h1>
@@ -159,10 +159,10 @@ export default function AdminInventoryPage() {
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex items-center justify-between">
           <div>
-            <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider block">
+            <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 tracking-normal block">
               Healthy Stock (&ge; 10 units)
             </span>
-            <span className="text-2xl font-extrabold text-emerald-600 dark:text-emerald-400 font-mono">
+            <span className="text-2xl font-semibold text-emerald-600 dark:text-emerald-400 font-mono">
               {inStockCount}
             </span>
           </div>
@@ -173,10 +173,10 @@ export default function AdminInventoryPage() {
 
         <div className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex items-center justify-between">
           <div>
-            <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider block">
+            <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 tracking-normal block">
               Low Stock Warnings (&lt; 10 units)
             </span>
-            <span className="text-2xl font-extrabold text-amber-600 dark:text-amber-400 font-mono">
+            <span className="text-2xl font-semibold text-amber-600 dark:text-amber-400 font-mono">
               {lowStockCount}
             </span>
           </div>
@@ -187,10 +187,10 @@ export default function AdminInventoryPage() {
 
         <div className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex items-center justify-between">
           <div>
-            <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider block">
+            <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 tracking-normal block">
               Depleted / Out of Stock
             </span>
-            <span className="text-2xl font-extrabold text-rose-600 dark:text-rose-400 font-mono">
+            <span className="text-2xl font-semibold text-rose-600 dark:text-rose-400 font-mono">
               {outOfStockCount}
             </span>
           </div>
@@ -262,7 +262,7 @@ export default function AdminInventoryPage() {
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider">
+              <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 font-bold tracking-normal">
                 <tr>
                   <th className="py-3.5 px-4">SKU</th>
                   <th className="py-3.5 px-4">Product Name</th>
@@ -310,7 +310,7 @@ export default function AdminInventoryPage() {
                                 handleSetStock(p.id, val);
                               }
                             }}
-                            className={`w-20 px-2 py-1 rounded-lg border text-center font-mono font-extrabold text-sm focus:ring-2 focus:ring-purple-500 focus:outline-none ${
+                            className={`w-20 px-2 py-1 rounded-lg border text-center font-mono font-semibold text-sm focus:ring-2 focus:ring-purple-500 focus:outline-none ${
                               isOut
                                 ? "border-rose-300 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300"
                                 : isLow
@@ -361,15 +361,15 @@ export default function AdminInventoryPage() {
 
                       <td className="py-3.5 px-4 text-right">
                         {isOut ? (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-rose-100 dark:bg-rose-950 text-rose-800 dark:text-rose-300">
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold tracking-normal bg-rose-100 dark:bg-rose-950 text-rose-800 dark:text-rose-300">
                             Out of Stock
                           </span>
                         ) : isLow ? (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300">
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold tracking-normal bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300">
                             Low Stock
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300">
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold tracking-normal bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300">
                             In Stock
                           </span>
                         )}

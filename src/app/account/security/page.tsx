@@ -204,7 +204,7 @@ export default function CustomerSecurityPage() {
         >
           <ArrowLeft className="w-3.5 h-3.5" /> Back to Account Profile
         </Link>
-        <h1 className="text-2xl sm:text-3xl font-extrabold text-gray-900 dark:text-white tracking-tight flex items-center gap-2.5">
+        <h1 className="text-2xl sm:text-3xl font-semibold text-gray-900 dark:text-white tracking-tight flex items-center gap-2.5">
           <KeyRound className="w-7 h-7 text-blue-600 dark:text-blue-400" />
           Change Account Password
         </h1>
@@ -311,7 +311,7 @@ export default function CustomerSecurityPage() {
           {/* Password Policy Live Requirements Checklist */}
           {newPassword.length > 0 && (
             <div className="p-4 rounded-2xl bg-gray-50 dark:bg-slate-800/60 border border-gray-200 dark:border-slate-700 space-y-2 text-xs">
-              <span className="font-bold text-gray-800 dark:text-gray-200 block text-[11px] uppercase tracking-wider">
+              <span className="font-bold text-gray-800 dark:text-gray-200 block text-[11px] tracking-normal">
                 Password Security Checklist:
               </span>
               <ul className="space-y-1 text-[11px]">

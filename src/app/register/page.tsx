@@ -78,11 +78,11 @@ export default function RegisterPage() {
           <div className="w-12 h-12 rounded-xl bg-blue-600 text-white flex items-center justify-center mx-auto shadow-md">
             <Printer className="w-7 h-7" />
           </div>
-          <h2 className="text-2xl font-extrabold text-gray-900 dark:text-white tracking-tight">
+          <h2 className="text-2xl font-semibold text-gray-900 dark:text-white tracking-tight">
             Create Customer Account
           </h2>
           <p className="text-xs text-gray-500 dark:text-gray-400">
-            Join {shop.shopName} for seamless online document printing and tracking
+            Join {shop.shopName} for online document printing and tracking
           </p>
         </div>
 

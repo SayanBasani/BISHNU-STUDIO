@@ -14,7 +14,7 @@ export function BusinessLogo({
   logoUrl,
   businessName = "Bishnu Studio",
   className = "w-9 h-9 object-contain rounded-lg",
-  fallbackClassName = "w-9 h-9 rounded-lg bg-gradient-to-br from-purple-600 to-indigo-600 flex items-center justify-center text-white font-extrabold text-xs shadow-sm",
+  fallbackClassName = "w-9 h-9 rounded-lg bg-slate-900 dark:bg-slate-800 flex items-center justify-center text-white font-semibold text-xs shadow-sm",
 }: BusinessLogoProps) {
   const [imgError, setImgError] = useState(false);
 

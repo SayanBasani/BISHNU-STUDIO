@@ -452,7 +452,7 @@ export default function ProfilePage() {
     <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
       {/* Page Title & Breadcrumb */}
       <div>
-        <h1 className="text-2xl sm:text-3xl font-extrabold text-gray-900 dark:text-white tracking-tight">
+        <h1 className="text-2xl sm:text-3xl font-semibold text-gray-900 dark:text-white tracking-tight">
           Account Profile &amp; Preferences
         </h1>
         <p className="text-gray-500 dark:text-gray-400 text-xs mt-1">
@@ -508,7 +508,13 @@ export default function ProfilePage() {
             <div className="flex flex-col items-center justify-center space-y-4">
               {/* Avatar Preview Ring */}
               <div className="relative group">
-                <div className="w-28 h-28 sm:w-32 sm:h-32 rounded-full overflow-hidden border-4 border-blue-500/20 dark:border-blue-500/40 shadow-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center">
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  title="Click to upload profile picture"
+                  aria-label="Click to upload profile picture"
+                  className="relative w-28 h-28 sm:w-32 sm:h-32 rounded-full overflow-hidden border-4 border-blue-500/20 dark:border-blue-500/40 shadow-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 dark:focus:ring-offset-slate-900 cursor-pointer"
+                >
                   {currentDisplayAvatar && !avatarImgError ? (
                     <img
                       src={currentDisplayAvatar}
@@ -517,11 +523,17 @@ export default function ProfilePage() {
                       className="w-full h-full object-cover"
                     />
                   ) : (
-                    <div className="w-full h-full bg-gradient-to-tr from-blue-600 to-indigo-600 text-white font-extrabold text-3xl sm:text-4xl flex items-center justify-center select-none">
+                    <div className="w-full h-full bg-slate-900 dark:bg-slate-800 text-white font-semibold text-3xl sm:text-4xl flex items-center justify-center select-none">
                       {user.fullName.charAt(0).toUpperCase()}
                     </div>
                   )}
-                </div>
+
+                  {/* Hover Camera Overlay */}
+                  <span className="absolute inset-0 bg-slate-950/55 flex flex-col items-center justify-center gap-1 text-white opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-150">
+                    <Camera className="w-6 h-6" />
+                    <span className="text-[10px] font-bold tracking-wide">Upload</span>
+                  </span>
+                </button>
 
                 {avatarPreview && (
                   <span className="absolute -bottom-1 -right-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500 text-white shadow">
@@ -867,7 +879,7 @@ export default function ProfilePage() {
               >
                 <div className="flex items-start justify-between">
                   <div className="flex items-center gap-2">
-                    <span className="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-gray-100 dark:bg-slate-800 text-gray-700 dark:text-gray-300 flex items-center gap-1">
+                    <span className="px-2 py-0.5 rounded-md text-[10px] font-bold tracking-normal bg-gray-100 dark:bg-slate-800 text-gray-700 dark:text-gray-300 flex items-center gap-1">
                       {addr.addressType === "home" ? (
                         <Home className="w-3 h-3 text-purple-600" />
                       ) : (

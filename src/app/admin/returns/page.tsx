@@ -83,7 +83,7 @@ export default function AdminReturnsPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-5">
         <div>
-          <h1 className="text-2xl font-black text-slate-900 dark:text-white flex items-center gap-2.5">
+          <h1 className="text-2xl font-semibold text-slate-900 dark:text-white flex items-center gap-2.5">
             <RotateCcw className="w-6 h-6 text-purple-600" />
             Return &amp; Refund Management
           </h1>
@@ -156,7 +156,7 @@ export default function AdminReturnsPage() {
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50/80 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              <thead className="bg-slate-50/80 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-[11px] font-bold tracking-normal text-slate-500 dark:text-slate-400">
                 <tr>
                   <th className="py-3 px-4">Return Reference</th>
                   <th className="py-3 px-4">Reason</th>
@@ -199,7 +199,7 @@ export default function AdminReturnsPage() {
                     </td>
                     <td className="py-3.5 px-4">
                       <span
-                        className={`inline-block whitespace-nowrap px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider border ${getStatusBadge(
+                        className={`inline-block whitespace-nowrap px-2.5 py-0.5 rounded-full text-[10px] font-bold tracking-normal border ${getStatusBadge(
                           ret.status
                         )}`}
                       >
@@ -208,7 +208,7 @@ export default function AdminReturnsPage() {
                     </td>
                     <td className="py-3.5 px-4">
                       <span
-                        className={`inline-block whitespace-nowrap px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
+                        className={`inline-block whitespace-nowrap px-2.5 py-0.5 rounded-full text-[10px] font-bold tracking-normal ${
                           ret.refundStatus === "paid"
                             ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-200"
                             : ret.refundStatus === "disputed"

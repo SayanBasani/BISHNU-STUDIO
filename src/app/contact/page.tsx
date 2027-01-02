@@ -20,7 +20,7 @@ export default function ContactPage() {
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-10">
       <div className="space-y-3">
-        <h1 className="text-3xl sm:text-4xl font-extrabold text-gray-900 dark:text-white tracking-tight">
+        <h1 className="text-3xl sm:text-4xl font-semibold text-gray-900 dark:text-white tracking-tight">
           Visit {shop.shopName}
         </h1>
         <p className="text-gray-500 dark:text-gray-400 text-sm max-w-2xl leading-relaxed">
@@ -86,7 +86,7 @@ export default function ContactPage() {
 
         {/* Counter Collection Instructions */}
         <div className="md:col-span-6 space-y-6">
-          <div className="bg-gradient-to-br from-blue-900 to-indigo-950 text-white rounded-3xl p-8 shadow-sm space-y-4">
+          <div className="bg-slate-900 dark:bg-slate-800 text-white rounded-3xl p-8 shadow-sm space-y-4">
             <div className="flex items-center gap-2 text-emerald-400 font-semibold text-sm">
               <Navigation className="w-5 h-5" />
               <span>Counter Collection Guide</span>

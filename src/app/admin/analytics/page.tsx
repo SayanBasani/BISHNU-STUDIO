@@ -119,7 +119,7 @@ export default function AdminAnalyticsPage() {
     <div className="space-y-6">
       {/* Title */}
       <div className="border-b border-slate-200 dark:border-slate-800 pb-4">
-        <h1 className="text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight flex items-center gap-2">
+        <h1 className="text-2xl font-semibold text-slate-900 dark:text-white tracking-tight flex items-center gap-2">
           <BarChart3 className="w-6 h-6 text-purple-600" />
           Analytics &amp; Performance Reports
         </h1>
@@ -137,7 +137,7 @@ export default function AdminAnalyticsPage() {
               <DollarSign className="w-4 h-4" />
             </div>
           </div>
-          <p className="text-2xl font-extrabold text-slate-900 dark:text-white font-mono">
+          <p className="text-2xl font-semibold text-slate-900 dark:text-white font-mono">
             {formatINR(totalRevenue)}
           </p>
           <p className="text-[11px] text-emerald-600 dark:text-emerald-400 font-medium">Fully verified &amp; settled</p>
@@ -150,7 +150,7 @@ export default function AdminAnalyticsPage() {
               <TrendingUp className="w-4 h-4" />
             </div>
           </div>
-          <p className="text-2xl font-extrabold text-amber-600 dark:text-amber-400 font-mono">
+          <p className="text-2xl font-semibold text-amber-600 dark:text-amber-400 font-mono">
             {formatINR(pendingRevenue)}
           </p>
           <p className="text-[11px] text-slate-400">Cash on pickup / delivery</p>
@@ -163,7 +163,7 @@ export default function AdminAnalyticsPage() {
               <Package className="w-4 h-4" />
             </div>
           </div>
-          <p className="text-2xl font-extrabold text-purple-600 dark:text-purple-400 font-mono">
+          <p className="text-2xl font-semibold text-purple-600 dark:text-purple-400 font-mono">
             {totalOrders}
           </p>
           <p className="text-[11px] text-slate-400">Across all service channels</p>
@@ -176,7 +176,7 @@ export default function AdminAnalyticsPage() {
               <Users className="w-4 h-4" />
             </div>
           </div>
-          <p className="text-2xl font-extrabold text-blue-600 dark:text-blue-400 font-mono">
+          <p className="text-2xl font-semibold text-blue-600 dark:text-blue-400 font-mono">
             {totalCustomers}
           </p>
           <p className="text-[11px] text-slate-400">Registered client accounts</p>
@@ -261,7 +261,7 @@ export default function AdminAnalyticsPage() {
                 <span className="font-semibold text-slate-800 dark:text-slate-200 flex items-center gap-2">
                   <Store className="w-4 h-4 text-purple-600 dark:text-purple-400" /> Counter Pickup
                 </span>
-                <span className="font-mono font-extrabold text-purple-900 dark:text-purple-300 text-sm">
+                <span className="font-mono font-semibold text-purple-900 dark:text-purple-300 text-sm">
                   {deliveryBreakdown.store_pickup || 0}
                 </span>
               </div>
@@ -270,7 +270,7 @@ export default function AdminAnalyticsPage() {
                 <span className="font-semibold text-slate-800 dark:text-slate-200 flex items-center gap-2">
                   <Truck className="w-4 h-4 text-blue-600 dark:text-blue-400" /> Home Delivery
                 </span>
-                <span className="font-mono font-extrabold text-blue-900 dark:text-blue-300 text-sm">
+                <span className="font-mono font-semibold text-blue-900 dark:text-blue-300 text-sm">
                   {deliveryBreakdown.home_delivery || 0}
                 </span>
               </div>
@@ -320,10 +320,10 @@ export default function AdminAnalyticsPage() {
                 {topProducts.map((p: any, idx: number) => (
                   <tr key={idx} className="hover:bg-slate-50 dark:hover:bg-slate-800/40">
                     <td className="py-3 px-3 font-bold text-slate-900 dark:text-white">{p.name}</td>
-                    <td className="py-3 px-3 text-center font-mono font-extrabold text-slate-800 dark:text-slate-200">
+                    <td className="py-3 px-3 text-center font-mono font-semibold text-slate-800 dark:text-slate-200">
                       {p.quantity} units
                     </td>
-                    <td className="py-3 px-3 text-right font-mono font-extrabold text-purple-600 dark:text-purple-400">
+                    <td className="py-3 px-3 text-right font-mono font-semibold text-purple-600 dark:text-purple-400">
                       {formatINR(p.revenue)}
                     </td>
                   </tr>

@@ -32,7 +32,7 @@ export default async function ReturnsPolicyPage() {
           <RotateCcw className="w-4 h-4 text-blue-600 dark:text-blue-400" />
           Customer Satisfaction &amp; Fair Returns
         </div>
-        <h1 className="text-3xl font-extrabold text-gray-900 dark:text-white tracking-tight">
+        <h1 className="text-3xl font-semibold text-gray-900 dark:text-white tracking-tight">
           Returns, Exchanges &amp; Refund Policy
         </h1>
         <p className="text-gray-500 dark:text-gray-400 text-sm">

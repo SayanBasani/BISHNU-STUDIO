@@ -67,7 +67,7 @@ export default function CustomerOrdersPage() {
         );
       case "processing":
         return (
-          <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-purple-100 text-purple-800 dark:bg-purple-950/80 dark:text-purple-300 border border-purple-200 dark:border-purple-800/60 animate-pulse">
+          <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-purple-100 text-purple-800 dark:bg-purple-950/80 dark:text-purple-300 border border-purple-200 dark:border-purple-800/60">
             Processing
           </span>
         );
@@ -109,7 +109,7 @@ export default function CustomerOrdersPage() {
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
         {/* Page Header */}
         <div className="space-y-1.5 border-b border-slate-200 dark:border-slate-800/80 pb-6">
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+          <h1 className="text-2xl sm:text-3xl font-semibold text-slate-900 dark:text-white tracking-tight">
             My Orders &amp; Tracking
           </h1>
           <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400">
@@ -200,7 +200,7 @@ export default function CustomerOrdersPage() {
                 <div className="flex items-center justify-between md:justify-end gap-6 border-t md:border-t-0 pt-3 md:pt-0 border-slate-100 dark:border-slate-800">
                   <div className="text-left md:text-right">
                     <p className="text-[11px] text-slate-400 dark:text-slate-500 font-medium">Total Amount</p>
-                    <p className="text-lg font-extrabold text-blue-600 dark:text-blue-400">
+                    <p className="text-lg font-semibold text-blue-600 dark:text-blue-400">
                       {formatINR(order.totalAmount)}
                     </p>
                   </div>

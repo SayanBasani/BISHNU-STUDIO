@@ -338,7 +338,7 @@ export default function CheckoutPage() {
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 pb-28 lg:pb-10 space-y-8">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="space-y-1">
-          <h1 className="text-3xl font-extrabold text-gray-900 dark:text-white tracking-tight">
+          <h1 className="text-3xl font-semibold text-gray-900 dark:text-white tracking-tight">
             Checkout
           </h1>
           <p className="text-gray-500 dark:text-gray-400 text-xs">
@@ -568,12 +568,12 @@ export default function CheckoutPage() {
                               <span className="font-bold text-sm text-gray-900 dark:text-white">
                                 {addr.recipientName || user.fullName}
                               </span>
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold tracking-normal bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
                                 <TypeIcon className="w-2.5 h-2.5" />
                                 {addr.addressType}
                               </span>
                               {addr.isDefault && (
-                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300">
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold tracking-normal bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300">
                                   Default
                                 </span>
                               )}
@@ -726,7 +726,7 @@ export default function CheckoutPage() {
                     )}
                   </span>
                 </div>
-                <div className="flex justify-between text-base font-extrabold text-gray-900 dark:text-white border-t border-gray-200 dark:border-slate-800 pt-3">
+                <div className="flex justify-between text-base font-semibold text-gray-900 dark:text-white border-t border-gray-200 dark:border-slate-800 pt-3">
                   <span>Total Amount</span>
                   <span className="price-tabular text-blue-600 dark:text-blue-400">{formatINR(grandTotal)}</span>
                 </div>
@@ -771,7 +771,7 @@ export default function CheckoutPage() {
         <div className="lg:hidden fixed inset-x-0 bottom-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 px-4 py-3 shadow-lg">
           <div className="max-w-7xl mx-auto flex items-center justify-between gap-3">
             <div className="min-w-0">
-              <div className="text-base font-extrabold text-slate-900 dark:text-white price-tabular leading-tight">
+              <div className="text-base font-semibold text-slate-900 dark:text-white price-tabular leading-tight">
                 {formatINR(grandTotal)}
               </div>
               <div className="text-[10px] font-medium text-slate-500 dark:text-slate-400 truncate">
@@ -866,7 +866,7 @@ export default function CheckoutPage() {
                       key={type}
                       type="button"
                       onClick={() => setAddressType(type)}
-                      className={`py-2 rounded-xl text-xs font-bold uppercase tracking-wider border transition ${
+                      className={`py-2 rounded-xl text-xs font-bold tracking-normal border transition ${
                         addressType === type
                           ? "bg-blue-600 text-white border-blue-600 shadow-sm"
                           : "border-gray-200 dark:border-slate-700 text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-slate-800"

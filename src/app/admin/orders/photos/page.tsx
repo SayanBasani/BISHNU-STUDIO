@@ -85,7 +85,7 @@ export default function PhotoStudioQueuePage() {
           <div className="flex items-center gap-2 text-xs font-semibold text-rose-600 dark:text-rose-400 mb-1">
             <ImageIcon className="w-4 h-4" /> Dedicated Service Queue
           </div>
-          <h1 className="text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+          <h1 className="text-2xl font-semibold text-slate-900 dark:text-white tracking-tight">
             Photo Studio Printing Queue
           </h1>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
@@ -202,7 +202,7 @@ export default function PhotoStudioQueuePage() {
                 {/* Print Calculation Badge */}
                 <div className="p-3 bg-purple-50/60 dark:bg-purple-950/40 rounded-xl border border-purple-200/60 dark:border-purple-900/60 flex items-center justify-between text-xs">
                   <div className="space-y-0.5">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-purple-700 dark:text-purple-300 block">
+                    <span className="text-[10px] font-bold tracking-normal text-purple-700 dark:text-purple-300 block">
                       Exact Production Calculation
                     </span>
                     <p className="font-mono text-purple-900 dark:text-purple-200 font-bold">
@@ -211,7 +211,7 @@ export default function PhotoStudioQueuePage() {
                   </div>
                   <div className="text-right">
                     <span className="text-xs font-bold text-purple-700 dark:text-purple-300 block">Total Prints</span>
-                    <span className="font-mono font-extrabold text-base text-purple-900 dark:text-purple-200">
+                    <span className="font-mono font-semibold text-base text-purple-900 dark:text-purple-200">
                       = {totalExactPrints} prints
                     </span>
                   </div>

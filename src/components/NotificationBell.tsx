@@ -601,7 +601,7 @@ export default function NotificationBell({
             <div className="flex items-center gap-2">
               <span className="font-bold text-sm tracking-tight">Notifications</span>
               {unreadCount > 0 && (
-                <span className="px-2 py-0.5 text-[10px] font-extrabold rounded-full bg-purple-100 text-purple-700 dark:bg-purple-950/80 dark:text-purple-300">
+                <span className="px-2 py-0.5 text-[10px] font-semibold rounded-full bg-purple-100 text-purple-700 dark:bg-purple-950/80 dark:text-purple-300">
                   {unreadCount} unread
                 </span>
               )}
@@ -683,7 +683,7 @@ export default function NotificationBell({
                         {item.title}
                       </span>
                       {item.priority === "urgent" && (
-                        <span className="px-1.5 py-0.2 text-[9px] font-black uppercase tracking-wider rounded bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300">
+                        <span className="px-1.5 py-0.2 text-[9px] font-semibold tracking-normal rounded bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300">
                           Urgent
                         </span>
                       )}

@@ -106,8 +106,7 @@ export default async function DeveloperCreditsPage() {
 
         {/* Hero Card */}
         <div className="relative overflow-hidden bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800/80 rounded-3xl p-6 sm:p-10 shadow-sm mb-8">
-          <div className="absolute top-0 right-0 w-96 h-96 bg-gradient-to-bl from-blue-500/10 via-indigo-500/5 to-transparent rounded-full blur-3xl -z-10 pointer-events-none" />
-
+    
           <div className="flex flex-col sm:flex-row items-center sm:items-start gap-6 sm:gap-8">
             {/* Avatar / Monogram */}
             <div className="relative shrink-0">
@@ -118,7 +117,7 @@ export default async function DeveloperCreditsPage() {
                   className="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl object-cover border-2 border-slate-200 dark:border-slate-700 shadow-md"
                 />
               ) : (
-                <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl bg-gradient-to-tr from-blue-600 to-indigo-600 text-white flex items-center justify-center font-bold text-3xl shadow-md border-2 border-white/20">
+                <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl bg-slate-900 dark:bg-slate-800 text-white flex items-center justify-center font-bold text-3xl shadow-md border-2 border-white/20">
                   {profile.developerName.charAt(0)}
                 </div>
               )}
@@ -134,7 +133,7 @@ export default async function DeveloperCreditsPage() {
                 Verified Engineering Profile
               </div>
 
-              <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+              <h1 className="text-2xl sm:text-3xl font-semibold text-slate-900 dark:text-white tracking-tight">
                 {profile.developerName}
               </h1>
 
@@ -208,27 +207,6 @@ export default async function DeveloperCreditsPage() {
                   </a>
                 )}
               </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Official Credits Highlight Banner */}
-        <div className="bg-gradient-to-r from-blue-900 via-indigo-900 to-slate-900 text-white rounded-3xl p-6 sm:p-8 shadow-md mb-8 relative overflow-hidden">
-          <div className="absolute right-0 top-0 bottom-0 w-1/3 bg-white/5 skew-x-12 pointer-events-none" />
-          <div className="flex items-start gap-4">
-            <div className="w-12 h-12 rounded-2xl bg-white/10 flex items-center justify-center shrink-0 border border-white/20">
-              <Award className="w-6 h-6 text-yellow-300" />
-            </div>
-            <div>
-              <span className="text-xs font-semibold tracking-wider uppercase text-blue-300">
-                Official Authorship & Credits
-              </span>
-              <p className="text-lg sm:text-xl font-bold text-white mt-1 leading-snug">
-                {profile.creditsStatement}
-              </p>
-              <p className="text-xs text-blue-200/80 mt-2">
-                Certified full-stack architecture, secure UPI payment state machine, high-performance database schema, and printing service integration.
-              </p>
             </div>
           </div>
         </div>

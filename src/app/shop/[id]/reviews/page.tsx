@@ -135,7 +135,7 @@ export default function ProductAllReviewsPage() {
                 <h1 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white line-clamp-1">
                   {product.name}
                 </h1>
-                <p className="text-sm font-extrabold text-blue-600 dark:text-blue-400 font-mono">
+                <p className="text-sm font-semibold text-blue-600 dark:text-blue-400 font-mono">
                   {formatINR(product.discountedPrice || product.price)}
                 </p>
               </div>
@@ -159,7 +159,7 @@ export default function ProductAllReviewsPage() {
             </h2>
 
             <div className="flex items-center gap-4">
-              <div className="text-4xl font-extrabold text-slate-900 dark:text-white font-mono">
+              <div className="text-4xl font-semibold text-slate-900 dark:text-white font-mono">
                 {summary.averageRating > 0 ? summary.averageRating.toFixed(1) : "0.0"}
               </div>
               <div className="space-y-1">

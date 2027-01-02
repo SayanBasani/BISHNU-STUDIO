@@ -698,11 +698,11 @@ export default function OrderTrackingDetailPage() {
               <ArrowLeft className="w-3.5 h-3.5" /> Back to My Orders
             </Link>
             <div className="flex flex-wrap items-center gap-3">
-              <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white font-mono">
+              <h1 className="text-2xl sm:text-3xl font-semibold text-slate-900 dark:text-white font-mono">
                 {order.orderReference}
               </h1>
               <span
-                className={`px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider ${
+                className={`px-3 py-1 rounded-full text-xs font-bold tracking-normal ${
                   isCancelled
                     ? "bg-rose-100 text-rose-800 dark:bg-rose-950/80 dark:text-rose-300 border border-rose-200 dark:border-rose-800"
                     : order.orderStatus === "completed"
@@ -958,7 +958,7 @@ export default function OrderTrackingDetailPage() {
                         </p>
 
                         {isCurrent && (
-                          <span className="inline-block mt-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300 border border-blue-200 dark:border-blue-800/60 animate-pulse motion-reduce:animate-none">
+                          <span className="inline-block mt-1 px-2 py-0.5 rounded-full text-[10px] font-bold tracking-normal bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300 border border-blue-200 dark:border-blue-800/60 animate-pulse motion-reduce:animate-none">
                             Active Stage
                           </span>
                         )}
@@ -1040,10 +1040,10 @@ export default function OrderTrackingDetailPage() {
                     <div className="flex flex-wrap items-center justify-between gap-3 border-b border-purple-100 dark:border-purple-800/40 pb-4">
                       <div>
                         <div className="flex items-center gap-2">
-                          <span className="font-mono font-black text-base text-slate-900 dark:text-white">
+                          <span className="font-mono font-semibold text-base text-slate-900 dark:text-white">
                             {ret.returnReference}
                           </span>
-                          <span className={"px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider " + (
+                          <span className={"px-2.5 py-0.5 rounded-full text-[10px] font-bold tracking-normal " + (
                             isExchange ? "bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300 border border-blue-200" : "bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-300 border border-purple-200"
                           )}>
                             {isExchange ? "Exchange Request" : "Refund Request"}
@@ -1056,7 +1056,7 @@ export default function OrderTrackingDetailPage() {
 
                       <div className="flex flex-wrap items-center gap-2">
                         <span
-                          className={"px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider " + (
+                          className={"px-3 py-1 rounded-full text-xs font-bold tracking-normal " + (
                             isPhysicalDone
                               ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300"
                               : isRejected
@@ -1069,7 +1069,7 @@ export default function OrderTrackingDetailPage() {
 
                         {!isExchange && (
                           <span
-                            className={"px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider " + (
+                            className={"px-3 py-1 rounded-full text-xs font-bold tracking-normal " + (
                               isPaid
                                 ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300"
                                 : isDisputed
@@ -1083,7 +1083,7 @@ export default function OrderTrackingDetailPage() {
 
                         {isExchange && (
                           <span
-                            className="px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300 border border-blue-200"
+                            className="px-3 py-1 rounded-full text-xs font-bold tracking-normal bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300 border border-blue-200"
                           >
                             Replacement: {(ret.exchangeStatus || "requested").replace(/_/g, " ")}
                           </span>
@@ -1101,7 +1101,7 @@ export default function OrderTrackingDetailPage() {
                         ) : (
                           <Clock className="w-4 h-4 text-purple-600 animate-pulse motion-reduce:animate-none" />
                         )}
-                        <span className="font-bold text-purple-900 dark:text-purple-200 uppercase tracking-wider text-[11px]">
+                        <span className="font-bold text-purple-900 dark:text-purple-200 tracking-normal text-[11px]">
                           Current Stage &amp; Next Action
                         </span>
                       </div>
@@ -1133,7 +1133,7 @@ export default function OrderTrackingDetailPage() {
 
                     {/* Physical Return Stepper */}
                     <div className="space-y-2">
-                      <span className="font-bold text-[11px] text-slate-600 dark:text-slate-400 uppercase tracking-wider block">
+                      <span className="font-bold text-[11px] text-slate-600 dark:text-slate-400 tracking-normal block">
                         Lifecycle Progression
                       </span>
                       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center text-[10px]">
@@ -1250,7 +1250,7 @@ export default function OrderTrackingDetailPage() {
                             <ShieldCheck className="w-4 h-4 text-emerald-600" />
                             Refund Disbursed &amp; Settled
                           </span>
-                          <span className="font-black text-sm text-emerald-700 dark:text-emerald-300 font-mono">
+                          <span className="font-semibold text-sm text-emerald-700 dark:text-emerald-300 font-mono">
                             {formatINR(ret.refundAmount || order.totalAmount)}
                           </span>
                         </div>
@@ -1295,7 +1295,7 @@ export default function OrderTrackingDetailPage() {
                             <Clock className="w-4 h-4 text-blue-600 animate-pulse" />
                             Refund Transfer Initiated
                           </span>
-                          <span className="font-black text-sm text-blue-700 dark:text-blue-300 font-mono">
+                          <span className="font-semibold text-sm text-blue-700 dark:text-blue-300 font-mono">
                             {formatINR(ret.refundAmount || order.totalAmount)}
                           </span>
                         </div>
@@ -1364,7 +1364,7 @@ export default function OrderTrackingDetailPage() {
                       <div className="flex items-start justify-between">
                         <div>
                           <div className="flex items-center gap-2">
-                            <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded bg-blue-100 dark:bg-blue-950 text-blue-800 dark:text-blue-300">
+                            <span className="text-[10px] font-bold tracking-normal px-2 py-0.5 rounded bg-blue-100 dark:bg-blue-950 text-blue-800 dark:text-blue-300">
                               {item.itemType?.replace(/_/g, " ")}
                             </span>
                             <span className="text-xs text-slate-400 font-mono">
@@ -1377,7 +1377,7 @@ export default function OrderTrackingDetailPage() {
                         </div>
 
                         <div className="text-right">
-                          <p className="text-sm font-extrabold text-slate-900 dark:text-white">
+                          <p className="text-sm font-semibold text-slate-900 dark:text-white">
                             {formatINR(item.totalPriceSnapshot)}
                           </p>
                           <p className="text-xs text-slate-400">Qty: {item.quantity}</p>
@@ -1563,7 +1563,7 @@ export default function OrderTrackingDetailPage() {
                 </div>
                 <div className="border-t border-slate-200 dark:border-slate-800 pt-2 flex justify-between font-bold text-sm text-slate-900 dark:text-white">
                   <span>Final Total:</span>
-                  <span className="text-blue-600 dark:text-blue-400 font-extrabold text-base">
+                  <span className="text-blue-600 dark:text-blue-400 font-semibold text-base">
                     {formatINR(order.totalAmount)}
                   </span>
                 </div>

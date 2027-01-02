@@ -92,7 +92,7 @@ export default function AdminAppealsPage() {
           >
             <ArrowLeft className="w-3.5 h-3.5" /> Back to Customers Directory
           </Link>
-          <h1 className="text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight flex items-center gap-2">
+          <h1 className="text-2xl font-semibold text-slate-900 dark:text-white tracking-tight flex items-center gap-2">
             <ShieldAlert className="w-6 h-6 text-amber-500" />
             Customer Account Appeals Queue
           </h1>
@@ -173,7 +173,7 @@ export default function AdminAppealsPage() {
 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
                   <div className="bg-slate-50 dark:bg-slate-800/50 p-3 rounded-xl border border-slate-100 dark:border-slate-800">
-                    <span className="font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider block text-[10px]">
+                    <span className="font-semibold text-slate-500 dark:text-slate-400 tracking-normal block text-[10px]">
                       Block Reason & Category
                     </span>
                     <p className="mt-1 font-medium text-slate-800 dark:text-slate-200">
@@ -185,7 +185,7 @@ export default function AdminAppealsPage() {
                   </div>
 
                   <div className="md:col-span-2 bg-slate-50 dark:bg-slate-800/50 p-3 rounded-xl border border-slate-100 dark:border-slate-800">
-                    <span className="font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider block text-[10px]">
+                    <span className="font-semibold text-slate-500 dark:text-slate-400 tracking-normal block text-[10px]">
                       Customer Appeal Explanation
                     </span>
                     <p className="mt-1 text-slate-800 dark:text-slate-200 italic font-serif text-sm">
@@ -228,7 +228,7 @@ export default function AdminAppealsPage() {
           <h2 className="text-base font-bold text-slate-900 dark:text-white">Past Appeal Decisions</h2>
           <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm">
             <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider">
+              <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 font-bold tracking-normal">
                 <tr>
                   <th className="py-3 px-4">Customer</th>
                   <th className="py-3 px-4">Contact</th>
