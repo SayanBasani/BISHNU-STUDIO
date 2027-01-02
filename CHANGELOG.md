@@ -21,6 +21,34 @@
 
 ## Entries
 
+### [2027-01-02] — [ROADMAP Index `23`] — Cloudflare Workers Compatibility Audit & OpenNext Scaffold
+- **Type:** `Config` | `Audit`
+- **Status:** 🔵 In Progress *(Scaffold Ready — Pending `opennextjs-cloudflare` install & `wrangler dev` test)*
+- **Problem:** Cloudflare Workers deployment lacked `wrangler.toml` / `open-next.config.ts` and an up-to-date Node-API blocker audit after the PostgreSQL-only unification.
+- **What Changed / Fixed:**
+  - Audited `src/`: confirmed **0 dynamic `require()` calls remain** in runtime code; only 4 runtime files import `fs` (`src/lib/db-provider.ts`, `src/lib/storage/local-adapter.ts`, `src/app/api/admin/dev-cleanup/route.ts`, `src/app/api/admin/dev-cleanup/preview/route.ts`).
+  - Created [`wrangler.toml`](file:///C:/dev/Antigravity/bishnu-studio/wrangler.toml) (`nodejs_compat`, `DATABASE_OPERATING_MODE="neon_primary"`, `STORAGE_PROVIDER="b2"`, Backblaze B2 `BishnueStudio` vars, no secrets) and [`open-next.config.ts`](file:///C:/dev/Antigravity/bishnu-studio/open-next.config.ts).
+  - Updated [`ROADMAP.md`](file:///C:/dev/Antigravity/bishnu-studio/ROADMAP.md) **Index `23`** from 🔴 Red to 🔵 Blue (`3 🔴 Red · 3 🔵 Blue · 63 🟢 Green · 69 Total`).
+- **New Features Added:** Cloudflare Workers OpenNext configuration scaffold.
+- **Verification:** `src/` static scan confirmed `0` dynamic `require()` calls and `4` remaining `fs` imports.
+- **Follow-Ups / Risks:** Install `@opennextjs/cloudflare` + `wrangler`, run `npx opennextjs-cloudflare build`, and smoke-test in `wrangler dev` when ready to deploy on Cloudflare Workers.
+
+### [2027-01-02] — [ROADMAP Index `14`] — Backblaze B2 S3-Compatible Cloud Storage Wired & Live Verified
+- **Type:** `Config` | `Feature` | `Database`
+- **Status:** 🟢 Verified
+- **Problem:** Production file storage required live verification against a real S3-compatible bucket (`Index 14`), and the owner chose free-tier **Backblaze B2** (`10 GB` free) over Cloudflare R2.
+- **What Changed / Fixed:**
+  - Added commented `B2_*` configuration block to [`.env.example`](file:///C:/dev/Antigravity/bishnu-studio/.env.example) and [`.env.local`](file:///C:/dev/Antigravity/bishnu-studio/.env.local) (`B2_KEY_ID`, `B2_APPLICATION_KEY`, `B2_BUCKET_NAME`, `B2_REGION`, `B2_ENDPOINT`, `B2_PUBLIC_BASE_URL`).
+  - Updated [`src/lib/storage/r2-adapter.ts`](file:///C:/dev/Antigravity/bishnu-studio/src/lib/storage/r2-adapter.ts) to support `B2_*` env vars cleanly alongside `R2_*` and automatically derive `region` from `B2_REGION` / `R2_REGION` / Backblaze S3 endpoint URL.
+  - Updated [`src/lib/storage/index.ts`](file:///C:/dev/Antigravity/bishnu-studio/src/lib/storage/index.ts) to treat `STORAGE_PROVIDER=b2` as an alias for the S3-compatible cloud adapter (`r2` provider path & production guard).
+  - Updated [`ROADMAP.md`](file:///C:/dev/Antigravity/bishnu-studio/ROADMAP.md) Index `14` to 🟢 **Green** (`4 🔴 Red · 2 🔵 Blue · 63 🟢 Green · 69 Total`).
+- **New Features Added:** Backblaze B2 S3-compatible storage support (`STORAGE_PROVIDER=b2` / `B2_*` env vars).
+- **Verification:**
+  - Live Backblaze B2 test against `BishnueStudio` (`us-east-005`, `https://s3.us-east-005.backblazeb2.com`): `PUT` → `GET` (26-byte exact match) → `DELETE` **PASSED**.
+  - `npx tsc --noEmit` → **`0` errors** (exit `0`).
+  - *(Note: `npm test -- tests/storage-cloud-and-local.test.ts` hit `ECONNREFUSED 127.0.0.1:5432` in `globalSetup` because local Docker PostgreSQL was stopped after restart.)*
+- **Follow-Ups / Risks:** Set `STORAGE_PROVIDER=b2` and your `B2_*` variables on Vercel/Render when deploying (**Indexes `24` / `25`**).
+
 ### [2026-12-30] — [ROADMAP Indexes `17`, `44` (`CP-4 Final`) & `68`] — PostgreSQL Backup/Restore Verification, Full E2E Browser Checkpoint `CP-4 Final`, Post-Refund/Invoice Fixes & Pre-Push Secret Audit
 - **Type:** `Audit` | `UI/UX` | `Fix` | `Database` | `Security`
 - **Status:** 🟢 Verified

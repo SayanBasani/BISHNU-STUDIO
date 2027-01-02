@@ -15,6 +15,7 @@ export interface R2Config {
   secretAccessKey?: string;
   bucketName?: string;
   endpoint?: string;
+  region?: string;
   publicBaseUrl?: string;
 }
 
@@ -26,15 +27,33 @@ export class R2StorageAdapter implements StorageAdapter {
 
   constructor(config?: R2Config) {
     const accountId = config?.accountId || process.env.R2_ACCOUNT_ID || "";
-    const accessKeyId = config?.accessKeyId || process.env.R2_ACCESS_KEY_ID || "";
-    const secretAccessKey = config?.secretAccessKey || process.env.R2_SECRET_ACCESS_KEY || "";
-    this.bucketName = config?.bucketName || process.env.R2_BUCKET_NAME || "";
-    this.publicBaseUrl = (config?.publicBaseUrl || process.env.R2_PUBLIC_BASE_URL || "").replace(/\/+$/, "");
+    const accessKeyId =
+      config?.accessKeyId || process.env.R2_ACCESS_KEY_ID || process.env.B2_KEY_ID || "";
+    const secretAccessKey =
+      config?.secretAccessKey ||
+      process.env.R2_SECRET_ACCESS_KEY ||
+      process.env.B2_APPLICATION_KEY ||
+      "";
+    this.bucketName =
+      config?.bucketName || process.env.R2_BUCKET_NAME || process.env.B2_BUCKET_NAME || "";
+    this.publicBaseUrl = (
+      config?.publicBaseUrl ||
+      process.env.R2_PUBLIC_BASE_URL ||
+      process.env.B2_PUBLIC_BASE_URL ||
+      ""
+    ).replace(/\/+$/, "");
 
-    let endpoint = config?.endpoint || process.env.R2_ENDPOINT;
+    let endpoint = config?.endpoint || process.env.R2_ENDPOINT || process.env.B2_ENDPOINT;
     if (!endpoint && accountId) {
       endpoint = `https://${accountId}.r2.cloudflarestorage.com`;
     }
+
+    const region =
+      config?.region ||
+      process.env.R2_REGION ||
+      process.env.B2_REGION ||
+      endpoint?.match(/s3\.([^.]+)\.backblazeb2\.com/i)?.[1] ||
+      "auto";
 
     if (!accessKeyId || !secretAccessKey || !this.bucketName) {
       throw new Error(
@@ -43,7 +62,7 @@ export class R2StorageAdapter implements StorageAdapter {
     }
 
     this.client = new S3Client({
-      region: "auto",
+      region,
       endpoint,
       credentials: {
         accessKeyId,

@@ -1,0 +1,21 @@
+# Cloudflare Workers / OpenNext configuration for Bishnu Studio
+# Note: Production requires full secrets configured via `wrangler secret put <KEY>`
+# (DATABASE_URL, DIRECT_URL, SESSION_SECRET, ADMIN_EMAIL, ADMIN_PASSWORD, B2_KEY_ID, B2_APPLICATION_KEY).
+# Never commit secret values to this file.
+
+name = "bishnu-studio"
+main = ".open-next/worker.js"
+compatibility_date = "2026-01-01"
+compatibility_flags = ["nodejs_compat"]
+
+[assets]
+directory = ".open-next/assets"
+binding = "ASSETS"
+
+[vars]
+NODE_ENV = "production"
+DATABASE_OPERATING_MODE = "neon_primary"
+STORAGE_PROVIDER = "b2"
+B2_BUCKET_NAME = "BishnueStudio"
+B2_REGION = "us-east-005"
+B2_ENDPOINT = "https://s3.us-east-005.backblazeb2.com"

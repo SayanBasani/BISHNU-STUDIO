@@ -22,7 +22,8 @@ let cachedProviderType: StorageProviderType | null = null;
  * Returns the configured storage adapter (R2 if STORAGE_PROVIDER === 'r2', else Local filesystem).
  */
 export function getStorageAdapter(forceNew: boolean = false): StorageAdapter {
-  const desiredProvider = (process.env.STORAGE_PROVIDER?.toLowerCase() || "local") as StorageProviderType;
+  const rawProvider = process.env.STORAGE_PROVIDER?.toLowerCase() || "local";
+  const desiredProvider = (rawProvider === "b2" ? "r2" : rawProvider) as StorageProviderType;
   const isProduction =
     process.env.NODE_ENV === "production" ||
     Boolean(process.env.VERCEL || process.env.VERCEL_ENV);
@@ -220,7 +221,8 @@ export async function saveFileToStorage(
   const isProduction =
     process.env.NODE_ENV === "production" ||
     Boolean(process.env.VERCEL || process.env.VERCEL_ENV);
-  const desiredProvider = (process.env.STORAGE_PROVIDER?.toLowerCase() || "local") as StorageProviderType;
+  const rawProvider = process.env.STORAGE_PROVIDER?.toLowerCase() || "local";
+  const desiredProvider = (rawProvider === "b2" ? "r2" : rawProvider) as StorageProviderType;
 
   if (isProduction && desiredProvider !== "r2") {
     throw new Error(
